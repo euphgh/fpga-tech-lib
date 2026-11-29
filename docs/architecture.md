@@ -124,7 +124,7 @@ Backend documentation shall record selected/inherited implementations and their 
 
 ### 3.2 Bender native source overrides (Q05)
 
-Use the current Bender release with native `override_files: true` support. Compatibility with older versions lacking this feature is not a requirement. Record the tested Bender version in the build/CI configuration.
+Use the current Bender release with native `override_files: true` support. Compatibility with older versions lacking this feature is not a requirement. Engineers install Bender locally and record the actual tested version in validation evidence; see [development.md](development.md).
 
 The unconditional source set contains shared packages and all Generic primitive RTL. Each vendor target adds an override source group containing only that platform's implemented replacements. Use Bender's native same-basename replacement mechanism rather than duplicate full source lists, growing per-cell exclusion expressions, generated wrappers, or a custom backend resolver.
 
@@ -166,7 +166,7 @@ Backend targets use a library-specific namespace, independent of EDA tool and bu
 | ftl_altera (future) | Generic plus Altera overrides |
 | Multiple backend targets | Invalid |
 
-An explicit Generic target is equivalent to the default, but must not be combined with a vendor target. Vendor targets are mutually exclusive. Bender targets are additive flags, so this restriction must be enforced by the supported build/source-list validation flow; it is not guaranteed merely by listing the target groups in YAML. Reject conflicts, including explicit Generic plus Vendor, before consuming the source list. Tool targets (e.g. vivado, simulation, synthesis) shall not implicitly change the selected backend.
+An explicit Generic target is equivalent to the default, but must not be combined with a vendor target. Vendor targets are mutually exclusive. Bender targets are additive flags, so exclusivity is a documented consumer requirement rather than a guarantee of the YAML manifest. Do not combine explicit Generic and Vendor targets or multiple vendor targets. The official Makefile accepts a single backend selection. A dedicated target exclusivity checker is not required. Test targets remain orthogonal to backend selection. Tool targets (e.g. vivado, simulation, synthesis) shall not implicitly change the selected backend.
 
 Initial architecture needs only one Generic baseline and direct platform overrides. Do not implement an additional multi-level inheritance framework, generator or HDL wrapper. If family-specific overrides become necessary, evaluate their ordering and selection explicitly before extending the manifest.
 
@@ -178,11 +178,11 @@ Bender overrides match file basenames rather than HDL module identity. One-modul
 
 - Use library-specific names for RTL modules, packages and their file basenames.
 - Only intended replacement files belong to an override group; unrelated helpers or constraints must not be included in that group.
-- Verify each overridden basename corresponds to exactly one intended Generic source in this library and does not unintentionally match a source from another dependency.
-- Check resolved source lists for missing public primitives, duplicate module definitions, unintended removal of dependency files and conflicting backend selections. Fail explicitly on any ambiguity.
-- Keep selected source lists reproducible and inspectable. Validate Generic/default, every supported vendor target, conflicting targets and a dependency basename-collision test in CI using the tested Bender version.
+- Engineers inspect replacement basenames and resolved source lists when adding or modifying implementations. Confirm the intended Generic file is replaced, unrelated files remain selected, and each public module has exactly one implementation.
+- Validate actual same-package replacement when establishing the initial Bender manifest. Use the resolved sources in compilation and simulation.
+- Keep potential cross-dependency basename collisions visible as an integration risk. Known conflicts must be resolved; naming conventions reduce but do not eliminate the risk.
 
-These checks are required because this library is intended to be consumed as a dependency. The concrete validation commands and integration mechanism will be established with the first Bender manifest; no custom resolution engine is required.
+Automatic interface comparison, backend source-list validation, basename collision detection, dependency isolation checks and dedicated integration fixtures are deferred low-priority work. Initial enforcement is through documented usage constraints, manual engineering checks and normal builds/tests. No custom resolution engine or mandatory automated target checker is required. See [development.md](development.md) for the workflow and priorities.
 
 ### 3.5 Repository layout
 
@@ -237,17 +237,16 @@ For FPGA deployment, additionally check elaboration and synthesis, intended reso
 | D14 | Apply the design philosophy to all primitives: minimum necessary contracts, native capability first, portability by construction, explicit failure and platform-specific escape hatches. |
 | D15 | Memory provides no WRITE_MODE guarantee; only valid read responses are defined. Generic supports diagnostic X exposure. |
 | D16 | Memory RESOURCE is AUTO/BLOCK/DISTRIBUTED; explicit resource categories are requirements, with no silent fallback. |
-| D17 | One RTL module per file, matching module/file names across overrides; use library-specific names and validate override isolation across the dependency graph. |
+| D17 | One RTL module per file, matching module/file names across overrides and library-specific names; inspect intended source selection manually, with automated dependency isolation deferred. |
 | D18 | Project identity FTL; repository and Bender package ftl; ftl_ namespace. Primitive-centric layout and development conventions S01–S18 are defined in development.md. |
 
 ## 6. Open questions and development risks
 
-The architecture is agreed; the following questions remain open. Q01–Q05 are archived below.
+The architecture and Q07 development policies are agreed; the remaining primitive contracts are listed below. Resolved questions are archived for traceability.
 
 | ID | Open question | Priority |
 | --- | --- | --- |
 | Q06 | CDC/reset initialization, stage bounds, reset polarity and physical constraints; clock gating/mux switching contracts. | Before respective implementation |
-| Q07.6 | Build, lint, CI, contribution workflow and AGENTS.md details. | Before implementation workflow freeze |
 
 ### Resolved questions
 
@@ -257,15 +256,16 @@ The architecture is agreed; the following questions remain open. Q01–Q05 are a
 | Q02 | Synchronous-read public interfaces only; no independent LUTRAM or DPDISTRAM interface. Compliant internal LUTRAM implementations permitted. |
 | Q03 | Public resource enum AUTO/BLOCK/DISTRIBUTED, explicit requirements and no silent fallback; see memory specification. |
 | Q04 | Complete Generic baseline with static partial platform inheritance; no dynamic fallback. Document qualification per instantiated primitive/configuration. |
-| Q05 | Current Bender native override_files, Generic default, mutually exclusive namespaced targets, one module per file and override isolation checks. No custom resolver. Actual source resolution tests remain implementation work. |
-| Q07.1–Q07.4, Q07.7 | Primitive-centric organization, naming, HDL coding rules, platform boundaries and FTL project identity agreed (S01–S18); see [development conventions](development.md). Q07.6 remains open. |
+| Q05 | Current Bender native override_files, Generic default, mutually exclusive namespaced targets, one module per file and library-specific basenames. No custom resolver. Initial native override validation is required; automated isolation/source resolution checks are deferred. |
+| Q07.1–Q07.4, Q07.7 | Primitive-centric organization, naming, HDL coding rules, platform boundaries and FTL project identity agreed (S01–S18); see [development conventions](development.md). See Q07.5 and Q07.6 below for verification and workflow. |
 | Q07.5 | Lightweight self-checking SystemVerilog tests, dual-tool simulation, separate X/negative tests, explicit parameter cases, and mandatory hardware synthesis qualification; see [verification specification](verification.md). |
+| Q07.6 | GNU Make and Bender, shell-first scripting, Slang lint, Verible formatting, manual interface/backend checks, local tool version records, deferred CI, unrestricted Git/review style, and incremental Agent skills; see [development workflow](development.md#7-development-workflow). |
 
 ### Development risks
 
-Risks to validate during development: family-specific memory mode/parameter limitations, vendor simulation versus generic initialization/collision differences, tool-specific constraints and resource inference, vendor library availability in CI, duplicate module definitions in mixed PULP projects, and unintended basename overrides across dependencies. Validate native same-package replacement and target conflict rejection with the actual Bender release before adopting the production manifest. No family-level capability matrix or actual FPGA synthesis/implementation results have yet been established.
+Risks to validate during development: family-specific memory mode/parameter limitations, vendor simulation versus generic initialization/collision differences, tool-specific constraints and resource inference, local vendor library and license availability, duplicate module definitions in mixed PULP projects, and unintended basename overrides across dependencies. Validate native same-package replacement with the actual Bender release before adopting the production manifest. Backend target exclusivity is a documented constraint; automated target, backend and dependency isolation checks are not initial gates. No family-level capability matrix or actual FPGA synthesis/implementation results have yet been established.
 
-Suggested development order: settle development workflow (Q07.6), implement and validate the Bender source selection baseline; finalize CDC/reset contracts and implement Generic primitives using the agreed memory specification; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
+Suggested development order: complete the human-readable README and specifications; establish a concise AGENTS.md and minimal design/verification skills; implement and validate the Bender/Make baseline with a Generic reference primitive (recommended: ftl_ram_sp), shared tests and its first Xilinx override; refine the skills using actual engineering results; complete Q06 contracts before implementing their corresponding primitives and expand the library. CI and deferred automation are not initial blockers.
 
 ## 7. References
 
