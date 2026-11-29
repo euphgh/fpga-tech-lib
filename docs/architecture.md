@@ -1,6 +1,6 @@
 # FPGA Technology Library — Initial Architecture
 
-Status: agreed architectural baseline; detailed primitive specifications remain open.
+Status: agreed architectural baseline; memory contract specified, other primitive details and backend qualification remain open.
 Date: 2026-11-28
 
 ## 1. Purpose and scope
@@ -18,6 +18,25 @@ Non-goals for the initial release:
 - PLL/MMCM, SERDES, DDR I/O, DSP and other advanced resources until their abstraction is justified.
 
 The project can coexist with PULP common_cells and tech_cells_generic. Any compatibility layer is optional and must avoid duplicate module definitions. Reused external code must retain applicable license and copyright notices.
+
+## Design philosophy
+
+The library is both a convenience layer for native hardware resources and a disciplined frontend design model. Public interfaces shall guide callers toward clean, portable RTL, not expose every feature that vendors happen to provide. Abstraction starts from real design needs and native device capabilities.
+
+| Principle | Requirement |
+| --- | --- |
+| Use-case driven abstraction | Derive interfaces from genuine frontend design requirements, not the union of vendor IP parameter lists. A vendor feature alone is insufficient justification for a public parameter. |
+| Minimum necessary contract | Specify required observable behavior precisely, and leave unnecessary behavior unspecified. Callers must not depend on unspecified behavior. |
+| Native capability first | Prefer native primitives, macros and qualified inference. Permit resource composition, but generally exclude feature emulation. |
+| Fail fast | Reject unsupported configurations explicitly. Never silently relax a functional, timing, resource or physical requirement. If a parameter repeatedly causes incompatibility, reconsider its inclusion or semantics rather than add hidden fallback. |
+| Portability by construction | Use public interfaces and validity rules that discourage technology-specific dependencies, not merely backend adapters that reproduce every possible behavior. |
+| Explicit escape hatch | Users needing specialized features may directly instantiate platform-specific primitives or IP; the library need not abstract them all. |
+
+Resource composition includes width/depth expansion, padding, address decoding, enable translation and necessary selection logic. Feature emulation includes read-modify-write, unnecessary bypass logic, arbitrary external pipelines and multi-cycle access used to simulate unsupported native capabilities. Do not introduce such logic merely to support an overly broad public API. Higher-level functionality belongs in application RTL or common components.
+
+Generic simulation should expose unspecified behavior where practical (for example, X on invalid memory read response slots), so accidental caller dependencies become visible. This diagnostic policy does not require physical hardware to reproduce unknown values. The public specification remains authoritative, and verification shall compare only defined behavior.
+
+Explicit backend inheritance is not a license to retry unsupported parameters against another backend. Resolve a qualified implementation deterministically; if the requested configuration is unsupported, diagnose it rather than silently replace it. An AUTO resource selection delegates the choice among eligible implementations, not permission to weaken the contract.
 
 ## 2. Initial primitive inventory
 
@@ -48,7 +67,7 @@ Reset synchronization is a separate public primitive even if the generic impleme
 
 ### 2.2 Memory abstraction
 
-Classify memories by logical port structure, independently of the physical storage resource.
+See [Memory Primitive Specification](memory.md) for the agreed interface and behavioral contracts, public signatures, Generic X exposure, resource requirements, validation and M01–M20 decisions.
 
 | Public architecture | Port A | Port B |
 | --- | --- | --- |
@@ -58,27 +77,11 @@ Classify memories by logical port structure, independently of the physical stora
 | SPROM | Read | — |
 | DPROM | Read | Read |
 
-These five modes are common across AMD and Intel FPGA memory offerings, with device-dependent limitations; Lattice and other vendors require family-level qualification. Support for a mode does not imply support for every width, latency, clock or collision configuration.
+Classify memories by logical port structure and access semantics, independently of physical storage resources. The initial scope is synchronous reads with latency 1 or 2, symmetric widths, vector write enables, explicit initialization, and common or independent clocks where applicable. No standalone asynchronous-read LUTRAM or DPDISTRAM interface is provided. A backend may use LUTRAM internally if it satisfies the complete synchronous contract and implementation constraints.
 
-Alternatives considered: a single parameterized memory module (rejected for interface and validation complexity), or a one-to-one XPM clone (rejected for vendor coupling). Public interfaces can remain distinct while sharing internal implementation code.
+No public WRITE_MODE, runtime reset, REGCE or response-valid port is provided. Only accepted legal read response slots have guaranteed data; write and idle response slots are unspecified. The caller tracks read validity. Generic four-state simulation shall support diagnostic X exposure, enabled by default, without poisoning pending valid reads. Native RDW behavior is a backend detail. Callers avoid same-address cross-port collisions involving writes.
 
-XPM_MEMORY_DPDISTRAM has one read/write port and one read-only port. It is not equivalent to SDPRAM. It may be treated as a restricted TDPRAM configuration if write capability, read latency, clocks and collision semantics permit; otherwise a separate abstraction may be justified. Do not expose a dedicated DPDISTRAM interface initially. Asynchronous read/LUTRAM support remains open.
-
-Candidate parameter scope:
-
-| Feature | Proposed priority |
-| --- | --- |
-| Width, depth, synchronous read latency, write mask | P0 |
-| Read-during-write behavior, common/independent clocks where applicable | P0 |
-| Initialization and resource preference | P0 |
-| Output register reset/enable, asymmetric port widths | P1 |
-| Asynchronous read | Open |
-| ECC, sleep/wakeup | Deferred |
-| Vendor cascade/debug controls | Outside common API |
-
-Prefer symmetric port widths initially. Distinguish logical behavior (ports, timing, data) from mapping preferences (e.g. automatic, block, distributed, large memory, logic); names and mandatory support are not finalized. Backends may use inference, vendor macros or native primitives. A resource hint is not a mapping guarantee.
-
-Candidate collision policy: different-address accesses and concurrent reads are defined; same-port read-during-write follows the specified mode; concurrent writes to the same address and cross-port dual-clock read/write collisions are undefined unless explicitly supported. Out-of-range addresses are illegal. Define the collision window and shared-clock behavior per primitive; simulation cannot model physical asynchronous collision windows exactly.
+RESOURCE has exactly three public categories: MEM_AUTO, MEM_BLOCK and MEM_DISTRIBUTED. Explicit categories are requirements, not preferences. AUTO selects among eligible implementations. Unsupported configurations must fail; no silent resource substitution or feature emulation. Backend-specific mapping capabilities require qualification.
 
 ### 2.3 Clock cells
 
@@ -158,7 +161,7 @@ All implementations claiming support for a primitive must conform to its public 
 | Timing | Cycle-exact behavior for deterministic primitives; specify sampling uncertainty for asynchronous CDC/reset instead of demanding arbitrary phase equivalence. |
 | Parameters | Define mandatory and optional configurations, legal ranges and combinations. Reject unsupported requests at build, elaboration or synthesis as appropriate. |
 | Undefined behavior | Explicitly distinguish defined, unspecified and illegal operations; avoid guaranteeing hardware behavior that is not portable. |
-| Resource mapping | Distinguish advisory preference from mandatory mapping. Verify mandatory mapping from synthesis/implementation reports. |
+| Resource mapping | Explicit resource selections are mandatory requirements, not hints. AUTO delegates eligible resource selection. Verify mandatory mappings from synthesis/implementation reports; reject unsupported combinations. |
 | Physical implementation | Supply required attributes, timing constraints, vendor libraries and tool/device compatibility information. |
 | Verification | Common functional tests and assertions plus backend-specific synthesis, timing, CDC/RDC and resource checks. |
 
@@ -184,31 +187,41 @@ For FPGA deployment, additionally check elaboration and synthesis, intended reso
 | D04 | Initial reset scope is asynchronous assertion and synchronous deassertion. |
 | D05 | Memory baseline is three RAM and two ROM architectures. |
 | D06 | No independent DPDISTRAM interface initially. |
-| D07 | Separate logical memory architecture from physical resource selection. |
+| D07 | Classify memory by logical port structure and access semantics independently of physical resources; initial public interfaces are synchronous-read only. LUTRAM may be used internally if compliant. |
 | D08 | Generic provides complete functional simulation reference implementations. |
 | D09 | Platform backends may override individual primitives and inherit eligible implementations. |
 | D10 | Fallback requires explicit qualification for the usage scenario. |
 | D11 | Resolve implementations at build time with Bender; begin with explicit target rules. |
 | D12 | Define common interface, functional, timing, parameter and physical contracts. |
 | D13 | Common functional verification plus platform-specific qualification. |
+| D14 | Apply the design philosophy to all primitives: minimum necessary contracts, native capability first, portability by construction, explicit failure and platform-specific escape hatches. |
+| D15 | Memory provides no WRITE_MODE guarantee; only valid read responses are defined. Generic supports diagnostic X exposure. |
+| D16 | Memory RESOURCE is AUTO/BLOCK/DISTRIBUTED; explicit resource categories are requirements, with no silent fallback. |
 
 ## 6. Open questions and development risks
 
-The architecture is agreed; the following are not frozen interface decisions.
+The architecture is agreed; the following questions remain open. Q01–Q03 are archived below.
 
 | ID | Open question | Priority |
 | --- | --- | --- |
-| Q01 | Final SP/SDP/TDP and ROM interfaces: parameters, latency, enable/reset, initialization, mask granularity, shared/independent clocks and collision rules. | High |
-| Q02 | Asynchronous read and LUTRAM abstraction; whether restricted TDP can cover DPDISTRAM. | High |
-| Q03 | Resource preference versus requirement, public names and mapping validation. | High |
 | Q04 | How to declare, enforce and test eligible generic/inherited fallback for simulation and deployment. | High |
 | Q05 | Concrete Bender target namespace, exclusivity rules and scalable per-cell inheritance. | High |
 | Q06 | CDC/reset initialization, stage bounds, reset polarity and physical constraints; clock gating/mux switching contracts. | Before respective implementation |
 | Q07 | Final module naming, source organization and coding convention. | Before API freeze |
 
+### Resolved questions
+
+| ID | Resolution |
+| --- | --- |
+| Q01 | Memory interface architecture and parameter/behavior contracts agreed; see [memory specification](memory.md). Final naming (Q07), implementation and qualification remain pending. |
+| Q02 | Synchronous-read public interfaces only; no independent LUTRAM or DPDISTRAM interface. Compliant internal LUTRAM implementations permitted. |
+| Q03 | Public resource enum AUTO/BLOCK/DISTRIBUTED, explicit requirements and no silent fallback; see memory specification. |
+
+### Development risks
+
 Risks to validate during development: family-specific memory mode/parameter limitations, vendor simulation versus generic initialization/collision differences, tool-specific constraints and resource inference, vendor library availability in CI, and duplicate module definitions in mixed PULP projects. No family-level capability matrix or actual FPGA synthesis/implementation results have yet been established.
 
-Suggested development order: settle Q01/Q02 and Q04/Q05; specify and implement CDC/reset and memory primitives for Generic; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
+Suggested development order: settle Q04/Q05 and project conventions (Q07); finalize CDC/reset contracts and implement Generic primitives using the agreed memory specification; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
 
 ## 7. References
 
