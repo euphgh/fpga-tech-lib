@@ -6,7 +6,7 @@ It isolates technology-specific hardware resources and physical implementation d
 
 ## Project status
 
-FTL is in the specification and initial development stage. The architecture, memory contracts, development conventions and verification methodology are documented. RTL implementations, build infrastructure, testbenches and platform qualification are not yet available as a usable release. Generic and Xilinx are the initial implementation targets, not currently qualified platforms.
+FTL is in the specification and initial development stage. The architecture, memory contracts, development conventions and verification methodology are documented. The first Generic implementation of ftl_ram_sp, shared memory package, local Make/Bender flow and initial testbenches are available for local validation. No simulation, lint, synthesis or platform qualification results have yet been established; this is not a usable release. Xilinx implementation remains pending.
 
 The agreed project and Bender package name is `ftl`. The GitHub repository currently retains its original name, `fpga-tech-lib`, pending a separate rename.
 
@@ -54,7 +54,7 @@ Generic baseline + optional platform replacements
 
 The default backend is Generic. The intended explicit targets are `ftl_generic` and `ftl_xilinx`, with additional platform targets introduced as needed. Select at most one backend target; independent test and EDA-tool targets may be combined with it. Unsupported configurations must not trigger dynamic fallback. Generic simulation support does not automatically establish FPGA deployment support.
 
-Once the Bender manifest and RTL are implemented, a consumer will select the backend through Bender, without changing its primitive instantiations. Usage examples and installation instructions will be added when the first implementation is available. See [architecture](docs/architecture.md) for the source-selection contract and limitations of basename overrides.
+The initial Bender manifest selects the Generic single-port RAM. Explicit Xilinx selection is not implemented or supported yet. A consumer will eventually select the backend without changing its primitive instantiations. See [architecture](docs/architecture.md) for the source-selection contract and limitations of basename overrides.
 
 ## Repository organization
 
@@ -87,7 +87,7 @@ Each primitive owns its backend implementations and contract-driven tests. Share
 
 ## Development and verification
 
-GNU Make is the planned development entry point; Bender manages HDL dependencies and source selection. Shell scripts handle command execution and simple orchestration, Python handles complex data processing, and Tcl handles EDA-native operations. Slang provides dedicated HDL lint and Verible provides formatting.
+GNU Make is the development entry point; Bender manages HDL dependencies and source selection. Shell scripts handle command execution and simple orchestration, Python handles complex data processing, and Tcl handles EDA-native operations. Slang provides dedicated HDL lint and Verible provides formatting.
 
 Functional verification uses self-checking SystemVerilog testbenches shared across backends of the same primitive:
 
@@ -100,6 +100,24 @@ Separate X-diagnostic and expected-failure tests validate unspecified-response d
 
 Engineers install tools locally and record the actual tool versions and device/configuration used for qualification. Hosted CI and automated interface/backend isolation checks are low-priority follow-up work, not substitutes for required engineering verification.
 
+## Initial local validation
+
+Install Bender, GNU Make, Bash, Slang, Verible Formatter and the applicable simulators locally. From the repository root:
+
+```sh
+make help
+make lint
+make lint-test
+make format-check
+make test MODULE=ram_sp SIM=vcs
+make test MODULE=ram_sp SIM=verilator
+make test-xprop MODULE=ram_sp SIM=vcs
+make test-negative MODULE=ram_sp SIM=vcs
+make test-negative MODULE=ram_sp SIM=verilator
+```
+
+Use CASE to select an individual case (for example, CASE=latency_2 with the normal test). See the [single-port RAM test plan](modules/ram_sp/tests/README.md) for the case inventory and expected outcomes. Results and tool records are written under build/. These initial commands are unvalidated and may need local tool-specific adjustments. The Generic RAM is a functional reference model, not a qualified synthesis implementation.
+
 ## Documentation
 
 | Document | Contents |
@@ -109,10 +127,10 @@ Engineers install tools locally and record the actual tool versions and device/c
 | [Verification and qualification](docs/verification.md) | Simulation tools, test organization, negative tests and hardware acceptance |
 | [Memory specification](docs/memory.md) | Public RAM/ROM interfaces, timing, initialization, resource selection and collision contracts |
 
-The documentation is intended for engineers and automated development agents alike. Agent-specific execution procedures will be maintained separately in AGENTS.md and .agents/skills/ rather than embedded in the technical specifications.
+The documentation is intended for engineers and automated development agents alike. Agent-specific execution procedures are maintained separately in AGENTS.md and .agents/skills/ rather than embedded in the technical specifications.
 
 ## Development direction
 
-The next milestone is a complete reference primitive, preferably `ftl_ram_sp`, with Generic and Xilinx implementations, shared functional tests, diagnostic tests and synthesis qualification. The actual workflow will inform further development of the remaining primitives and reusable development skills.
+The next milestone is local validation and refinement of the initial `ftl_ram_sp` Generic implementation, followed by Xilinx implementation, shared tests and synthesis qualification. The actual workflow will inform further development of the remaining primitives and reusable development skills.
 
 FTL draws inspiration from [PULP tech_cells_generic](https://github.com/pulp-platform/tech_cells_generic), [OpenTitan hardware primitives](https://opentitan.org/book/hw/ip/prim/index.html) and native FPGA primitive libraries, while retaining its own public contracts and scope.
