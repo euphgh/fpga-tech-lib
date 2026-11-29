@@ -10,7 +10,7 @@ The initial library provides three RAM and two ROM primitives. Native asynchrono
 
 ## 2. Common parameters
 
-All names below are the interface baseline, subject to the repository-wide naming/style decision Q07. Parameters are static.
+The interface names follow the agreed [FTL development conventions](development.md). Parameters are static.
 
 | Parameter | Type | Default | Contract |
 | --- | --- | --- | --- |
@@ -67,16 +67,18 @@ The Generic simulation backend shall have the capability to expose unspecified r
 For latency 2, pipeline the read result and its validity together (or pipeline X-valued response slots); do not gate the final output using the current request. A Generic model can use the following conceptual latency-1 pattern:
 
 ```systemverilog
-always @(posedge clk_i) begin
-    rdata_o <= 'x;
-    if (en_i) begin
-        if (|we_i) begin
-            for (int i = 0; i < WE_WIDTH; i++)
-                if (we_i[i])
-                    mem[addr_i][i*WRITE_GRANULARITY +: WRITE_GRANULARITY]
-                        <= wdata_i[i*WRITE_GRANULARITY +: WRITE_GRANULARITY];
+always @(posedge clk) begin
+    rdata <= 'x;
+    if (en) begin
+        if (|we) begin
+            for (int i = 0; i < WE_WIDTH; i++) begin
+                if (we[i]) begin
+                    mem[addr][i*WRITE_GRANULARITY +: WRITE_GRANULARITY]
+                        <= wdata[i*WRITE_GRANULARITY +: WRITE_GRANULARITY];
+                end
+            end
         end else begin
-            rdata_o <= mem[addr_i];
+            rdata <= mem[addr];
         end
     end
 end
@@ -86,10 +88,10 @@ This is a behavioral illustration, not complete synthesizable implementation or 
 
 ## 4. Public module interfaces
 
-All five modules use ordinary SystemVerilog ports. The following compact declarations specify the intended signatures; package and module names are subject to Q07. No vendor-specific parameters are exposed.
+All five modules use ordinary SystemVerilog ports. The following declarations specify the intended signatures, using the agreed FTL naming conventions. No vendor-specific parameters are exposed.
 
 ```systemverilog
-package tc_mem_pkg;
+package ftl_mem_pkg;
     typedef enum int unsigned {
         INIT_NONE, INIT_ZERO, INIT_FILE
     } mem_init_mode_e;
@@ -102,118 +104,125 @@ endpackage
 ### 4.1 Single-port RAM
 
 ```systemverilog
-module tc_mem_spram #(
+module ftl_ram_sp #(
     parameter int unsigned DATA_WIDTH = 32,
     parameter int unsigned DEPTH = 1024,
     parameter int unsigned WRITE_GRANULARITY = DATA_WIDTH,
     parameter int unsigned READ_LATENCY = 1,
-    parameter tc_mem_pkg::mem_init_mode_e INIT_MODE = tc_mem_pkg::INIT_NONE,
+    parameter ftl_mem_pkg::mem_init_mode_e INIT_MODE = ftl_mem_pkg::INIT_NONE,
     parameter string INIT_FILE = "",
-    parameter tc_mem_pkg::mem_resource_e RESOURCE = tc_mem_pkg::MEM_AUTO,
+    parameter ftl_mem_pkg::mem_resource_e RESOURCE = ftl_mem_pkg::MEM_AUTO,
     localparam int unsigned ADDR_WIDTH = (DEPTH > 1) ? $clog2(DEPTH) : 1,
     localparam int unsigned WE_WIDTH = (WRITE_GRANULARITY > 0 && DATA_WIDTH >= WRITE_GRANULARITY)
         ? DATA_WIDTH / WRITE_GRANULARITY : 1
 ) (
-    input logic clk_i, en_i,
-    input logic [WE_WIDTH-1:0] we_i,
-    input logic [ADDR_WIDTH-1:0] addr_i,
-    input logic [DATA_WIDTH-1:0] wdata_i,
-    output logic [DATA_WIDTH-1:0] rdata_o
+    input logic clk,
+    input logic en,
+    input logic [WE_WIDTH-1:0] we,
+    input logic [ADDR_WIDTH-1:0] addr,
+    input logic [DATA_WIDTH-1:0] wdata,
+    output logic [DATA_WIDTH-1:0] rdata
 );
 ```
 
 ### 4.2 Simple dual-port RAM
 
 ```systemverilog
-module tc_mem_sdpram #(
+module ftl_ram_sdp #(
     parameter int unsigned DATA_WIDTH = 32,
     parameter int unsigned DEPTH = 1024,
     parameter int unsigned WRITE_GRANULARITY = DATA_WIDTH,
     parameter int unsigned READ_LATENCY = 1,
     parameter bit COMMON_CLOCK = 1'b1,
-    parameter tc_mem_pkg::mem_init_mode_e INIT_MODE = tc_mem_pkg::INIT_NONE,
+    parameter ftl_mem_pkg::mem_init_mode_e INIT_MODE = ftl_mem_pkg::INIT_NONE,
     parameter string INIT_FILE = "",
-    parameter tc_mem_pkg::mem_resource_e RESOURCE = tc_mem_pkg::MEM_AUTO,
+    parameter ftl_mem_pkg::mem_resource_e RESOURCE = ftl_mem_pkg::MEM_AUTO,
     localparam int unsigned ADDR_WIDTH = (DEPTH > 1) ? $clog2(DEPTH) : 1,
     localparam int unsigned WE_WIDTH = (WRITE_GRANULARITY > 0 && DATA_WIDTH >= WRITE_GRANULARITY)
         ? DATA_WIDTH / WRITE_GRANULARITY : 1
 ) (
-    input logic wr_clk_i,
-    input logic [WE_WIDTH-1:0] wr_we_i,
-    input logic [ADDR_WIDTH-1:0] wr_addr_i,
-    input logic [DATA_WIDTH-1:0] wr_data_i,
-    input logic rd_clk_i, rd_en_i,
-    input logic [ADDR_WIDTH-1:0] rd_addr_i,
-    output logic [DATA_WIDTH-1:0] rd_data_o
+    input logic wr_clk,
+    input logic [WE_WIDTH-1:0] wr_we,
+    input logic [ADDR_WIDTH-1:0] wr_addr,
+    input logic [DATA_WIDTH-1:0] wr_data,
+    input logic rd_clk,
+    input logic rd_en,
+    input logic [ADDR_WIDTH-1:0] rd_addr,
+    output logic [DATA_WIDTH-1:0] rd_data
 );
 ```
 
 ### 4.3 True dual-port RAM
 
 ```systemverilog
-module tc_mem_tdpram #(
+module ftl_ram_tdp #(
     parameter int unsigned DATA_WIDTH = 32,
     parameter int unsigned DEPTH = 1024,
     parameter int unsigned WRITE_GRANULARITY = DATA_WIDTH,
     parameter int unsigned READ_LATENCY_A = 1,
     parameter int unsigned READ_LATENCY_B = 1,
     parameter bit COMMON_CLOCK = 1'b1,
-    parameter tc_mem_pkg::mem_init_mode_e INIT_MODE = tc_mem_pkg::INIT_NONE,
+    parameter ftl_mem_pkg::mem_init_mode_e INIT_MODE = ftl_mem_pkg::INIT_NONE,
     parameter string INIT_FILE = "",
-    parameter tc_mem_pkg::mem_resource_e RESOURCE = tc_mem_pkg::MEM_AUTO,
+    parameter ftl_mem_pkg::mem_resource_e RESOURCE = ftl_mem_pkg::MEM_AUTO,
     localparam int unsigned ADDR_WIDTH = (DEPTH > 1) ? $clog2(DEPTH) : 1,
     localparam int unsigned WE_WIDTH = (WRITE_GRANULARITY > 0 && DATA_WIDTH >= WRITE_GRANULARITY)
         ? DATA_WIDTH / WRITE_GRANULARITY : 1
 ) (
-    input logic clk_a_i, en_a_i,
-    input logic [WE_WIDTH-1:0] we_a_i,
-    input logic [ADDR_WIDTH-1:0] addr_a_i,
-    input logic [DATA_WIDTH-1:0] wdata_a_i,
-    output logic [DATA_WIDTH-1:0] rdata_a_o,
-    input logic clk_b_i, en_b_i,
-    input logic [WE_WIDTH-1:0] we_b_i,
-    input logic [ADDR_WIDTH-1:0] addr_b_i,
-    input logic [DATA_WIDTH-1:0] wdata_b_i,
-    output logic [DATA_WIDTH-1:0] rdata_b_o
+    input logic a_clk,
+    input logic a_en,
+    input logic [WE_WIDTH-1:0] a_we,
+    input logic [ADDR_WIDTH-1:0] a_addr,
+    input logic [DATA_WIDTH-1:0] a_wdata,
+    output logic [DATA_WIDTH-1:0] a_rdata,
+    input logic b_clk,
+    input logic b_en,
+    input logic [WE_WIDTH-1:0] b_we,
+    input logic [ADDR_WIDTH-1:0] b_addr,
+    input logic [DATA_WIDTH-1:0] b_wdata,
+    output logic [DATA_WIDTH-1:0] b_rdata
 );
 ```
 
 ### 4.4 Single-port ROM
 
 ```systemverilog
-module tc_mem_sprom #(
+module ftl_rom_sp #(
     parameter int unsigned DATA_WIDTH = 32,
     parameter int unsigned DEPTH = 1024,
     parameter int unsigned READ_LATENCY = 1,
     parameter string INIT_FILE = "",
-    parameter tc_mem_pkg::mem_resource_e RESOURCE = tc_mem_pkg::MEM_AUTO,
+    parameter ftl_mem_pkg::mem_resource_e RESOURCE = ftl_mem_pkg::MEM_AUTO,
     localparam int unsigned ADDR_WIDTH = (DEPTH > 1) ? $clog2(DEPTH) : 1
 ) (
-    input logic clk_i, en_i,
-    input logic [ADDR_WIDTH-1:0] addr_i,
-    output logic [DATA_WIDTH-1:0] rdata_o
+    input logic clk,
+    input logic en,
+    input logic [ADDR_WIDTH-1:0] addr,
+    output logic [DATA_WIDTH-1:0] rdata
 );
 ```
 
 ### 4.5 Dual-port ROM
 
 ```systemverilog
-module tc_mem_dprom #(
+module ftl_rom_dp #(
     parameter int unsigned DATA_WIDTH = 32,
     parameter int unsigned DEPTH = 1024,
     parameter int unsigned READ_LATENCY_A = 1,
     parameter int unsigned READ_LATENCY_B = 1,
     parameter bit COMMON_CLOCK = 1'b1,
     parameter string INIT_FILE = "",
-    parameter tc_mem_pkg::mem_resource_e RESOURCE = tc_mem_pkg::MEM_AUTO,
+    parameter ftl_mem_pkg::mem_resource_e RESOURCE = ftl_mem_pkg::MEM_AUTO,
     localparam int unsigned ADDR_WIDTH = (DEPTH > 1) ? $clog2(DEPTH) : 1
 ) (
-    input logic clk_a_i, en_a_i,
-    input logic [ADDR_WIDTH-1:0] addr_a_i,
-    output logic [DATA_WIDTH-1:0] rdata_a_o,
-    input logic clk_b_i, en_b_i,
-    input logic [ADDR_WIDTH-1:0] addr_b_i,
-    output logic [DATA_WIDTH-1:0] rdata_b_o
+    input logic a_clk,
+    input logic a_en,
+    input logic [ADDR_WIDTH-1:0] a_addr,
+    output logic [DATA_WIDTH-1:0] a_rdata,
+    input logic b_clk,
+    input logic b_en,
+    input logic [ADDR_WIDTH-1:0] b_addr,
+    output logic [DATA_WIDTH-1:0] b_rdata
 );
 ```
 
@@ -263,7 +272,7 @@ Generic simulation validates enum and functional parameters but does not claim p
 | M16–M18 | AUTO/BLOCK/DISTRIBUTED; explicit requirements; no silent fallback. |
 | M19–M20 | Native resource composition permitted; feature emulation generally excluded. |
 
-Q01–Q03 architectural decisions are closed. Before implementation/qualification, settle Q07 naming, exact backend capability matrices, portable file path handling, diagnostic implementation, resource report checks and tests. No RTL implementation, compilation or hardware qualification is implied by this specification.
+Q01–Q03 architectural decisions are closed. Before implementation/qualification, settle Q07.5 verification methodology and Q07.6 development workflow, exact backend capability matrices, portable file path handling, diagnostic implementation, resource report checks and tests. No RTL implementation, compilation or hardware qualification is implied by this specification.
 
 ## 10. References
 
