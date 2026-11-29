@@ -1,6 +1,6 @@
 # Memory Primitive Specification
 
-Status: agreed design baseline (Q01–Q03); implementation and backend qualification pending.
+Status: agreed design baseline (Q01–Q03); initial Generic single-port RAM implementation exists, with verification and backend qualification pending.
 
 ## 1. Scope and rationale
 
@@ -120,10 +120,12 @@ module ftl_ram_sp #(
     input logic en,
     input logic [WE_WIDTH-1:0] we,
     input logic [ADDR_WIDTH-1:0] addr,
-    input logic [DATA_WIDTH-1:0] wdata,
-    output logic [DATA_WIDTH-1:0] rdata
+    input logic [((DATA_WIDTH > 0) ? DATA_WIDTH : 1)-1:0] wdata,
+    output logic [((DATA_WIDTH > 0) ? DATA_WIDTH : 1)-1:0] rdata
 );
 ```
+
+For Single-port RAM, guard the data port dimensions when DATA_WIDTH is zero so that the invalid parameter can be diagnosed without elaborating an enormous unsigned range. This does not legalize zero width or change the interface of any legal configuration. All backend declarations must preserve this guard.
 
 ### 4.2 Simple dual-port RAM
 
@@ -234,7 +236,7 @@ Same-address read/read and different-address accesses are legal. Simultaneous sa
 
 RAM: INIT_NONE leaves array contents unspecified until written (Generic uses X); INIT_ZERO initializes all words to zero; INIT_FILE loads the specified file. ROM: empty INIT_FILE means zero-filled; nonempty means file initialization. No runtime reset or implicit memory clearing. Initialization is distinct from output validity: even initialized memories have no valid output before a read completes.
 
-Initial file-format baseline: a plain hexadecimal word sequence compatible with $readmemh, in ascending word-address order starting at zero, exactly DEPTH words, each fitting DATA_WIDTH; whitespace is permitted. No address directives or unknown digits in the portable file format. A file must exist and be valid when requested; reject invalid mode/file combinations and invalid files rather than silently substituting zeros. Backends may convert the file format for vendor tools. Build-time file path resolution and packaging shall be documented before implementation. Hardware backends must reject unsupported initialization requirements.
+Initial file-format baseline: a plain hexadecimal word sequence compatible with $readmemh, in ascending word-address order starting at zero, exactly DEPTH words, each fitting DATA_WIDTH; whitespace is permitted. No address directives or unknown digits in the portable file format. A file must exist and be valid when requested; reject invalid mode/file combinations and invalid files rather than silently substituting zeros. Backends may convert the file format for vendor tools. For the initial Generic RAM implementation, relative INIT_FILE paths resolve from the simulator process working directory; the caller is responsible for staging the file there or supplying an absolute path. Backend-specific synthesis and packaging requirements remain to be documented before qualification. Hardware backends must reject unsupported initialization requirements.
 
 ## 7. Resource selection (Q03)
 
