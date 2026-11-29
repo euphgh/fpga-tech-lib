@@ -1,6 +1,6 @@
 # FTL Development Conventions
 
-Status: S01–S18 and project naming agreed; Q07.5 verification methodology and Q07.6 development workflow remain open.
+Status: S01–S18, project naming and Q07.5 verification methodology agreed; Q07.6 development workflow remains open.
 
 This document governs handwritten design and verification code in FTL (FPGA Technology Library). Read [architecture.md](architecture.md) for design philosophy and backend selection, and the applicable primitive specification for functional requirements. MUST denotes a requirement; SHOULD denotes a default that may be departed from for a documented technical reason. Generated and third-party code is not subject to formatting rules; retain required license and copyright notices.
 
@@ -17,6 +17,7 @@ ftl/
   docs/
     architecture.md
     development.md
+    verification.md
     memory.md
   modules/
     ram_sp/
@@ -48,7 +49,7 @@ ftl/
 
 This is the intended layout, not a statement that these files already exist. Create directories as needed; do not create empty scaffolding. A primitive directory uses its public module name without the ftl_ prefix. Shared design code is limited to genuine internal reuse, not a general-purpose common-cell library. Private helpers belong to their owning primitive unless shared by multiple primitives. Platform-specific helpers must be selected with their owning backend, outside basename override groups unless they are intentional replacements.
 
-Keep architecture decisions in architecture.md, development rules here, and functional contracts in the relevant primitive specification (e.g. memory.md). AGENTS.md shall serve as a concise entry point linking these normative documents, not duplicate them. Its detailed workflow remains Q07.6.
+Keep architecture decisions in architecture.md, development rules here, verification methodology in [verification.md](verification.md), and functional contracts in the relevant primitive specification (e.g. memory.md). AGENTS.md shall serve as a concise entry point linking these normative documents, not duplicate them. Its detailed workflow remains Q07.6.
 
 ## 2. Naming conventions (S04–S07, S09)
 
@@ -139,13 +140,15 @@ Vendor implementations preserve all public signatures and defined behavior. Nati
 
 Do not expose public TECH_* or FTL_* attribute abstraction macros in the initial scope. A backend owns its own native attributes and constraints. Revisit public attribute abstraction only for a demonstrated frontend requirement.
 
-## 6. Verification organization (S17; Q07.5 open)
+## 6. Verification organization (S17; Q07.5 resolved)
 
-Every public primitive shall have reusable contract-driven functional tests in its own tests/ directory. Run those tests against Generic and applicable vendor implementations without depending on implementation-private hierarchy. Keep backend-specific physical checks separate from common functional tests. Test source selection must be independent of backend selection; test RTL must not enter ordinary consumer builds.
+The normative methodology, tool matrix, test categories, parameter cases, diagnostics, synthesis checks and acceptance criteria are defined in [verification.md](verification.md).
 
-Store shared test utilities in common/tests/; use tests/integration/ for cross-primitive behavior, source resolution, namespace conflicts and dependency override isolation. Create cases/, data/ and synthesis/<backend>/ subdirectories only when needed.
+Every public primitive owns its test plan and reusable contract-driven SystemVerilog tests. Organize applicable test sources under tests/normal/, tests/xprop/, tests/negative/ and tests/synthesis/<backend>/. Share the normal testbench across backends of the same primitive; do not force reuse across different primitives. Keep common test utilities under common/tests/ and cross-primitive or source-selection tests under tests/integration/. Create subdirectories only when needed.
 
-The verification methodology, tools, test entry points, test selection granularity, parameter matrices, coverage, formal strategy and diagnostic negative tests are still to be decided in Q07.5. No particular framework is mandated by this document yet.
+Generic normal tests require VCS and Verilator; Xilinx normal tests require VCS and Vivado Simulator. Apply four-state X checks and negative tests according to documented tool capabilities. Vendor hardware implementations and deployment-intended inherited implementations require synthesis, actual resource inspection and post-synthesis timing review. Formal and coverage metrics are deferred.
+
+Test runner commands, case-list format, diagnostic naming details, CI scheduling and artifact management remain Q07.6.
 
 ## 7. Build, CI and contribution workflow (Q07.6 open)
 
@@ -164,7 +167,7 @@ The exact toolchain, version pinning policy, commands, CI jobs, formatting/lint 
 | S17–S18 | Shared contract tests plus backend qualification; independent development document and AGENTS.md index. |
 | Q07.7 | FTL — FPGA Technology Library; repository and Bender package name ftl; ftl_ / FTL_ identifiers. |
 
-Q07.1–Q07.4 and Q07.7 are resolved. Q07.5 and Q07.6 remain open. No RTL, tests, Bender manifest or CI implementation is implied by these conventions.
+Q07.1–Q07.5 and Q07.7 are resolved. Q07.6 remains open. No RTL, tests, Bender manifest or CI implementation is implied by these conventions.
 
 ## References
 
