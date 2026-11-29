@@ -84,7 +84,7 @@ always @(posedge clk) begin
 end
 ```
 
-This is a behavioral illustration, not complete synthesizable implementation or collision checker. A future simulation-only diagnostic switch may be useful, but its mechanism is not part of the public memory API. No physical backend is required to generate X or add logic to reproduce this diagnostic. Two-state simulators cannot faithfully expose four-state X; use randomized unspecified values or formal non-interference checks as complementary techniques. Do not claim two-state X detection. Tests compare valid read data and array effects, not unspecified outputs across backends.
+This is a behavioral illustration, not complete synthesizable implementation or collision checker. A future simulation-only diagnostic switch may be useful, but its mechanism is not part of the public memory API. No physical backend is required to generate X or add logic to reproduce this diagnostic. Two-state simulators cannot faithfully expose four-state X; randomized unspecified values may provide complementary checks. Formal non-interference checks are deferred under the [verification methodology](verification.md). Do not claim two-state X detection. Tests compare valid read data and array effects, not unspecified outputs across backends.
 
 ## 4. Public module interfaces
 
@@ -254,10 +254,12 @@ Generic simulation validates enum and functional parameters but does not claim p
 
 ## 8. Verification and qualification
 
+Follow [verification.md](verification.md) for the shared methodology, dual-simulator requirements, separate normal/X/negative tests, explicit parameter cases and hardware qualification. The following requirements are memory-specific.
+
 - Test all five interfaces, supported read latencies, continuous and sparse requests, interleaved reads/writes, masks, boundaries, non-power-of-two depths, depth one, initialization, and common/independent clocks.
 - Scoreboard only defined read responses; check memory effects, pending reads during later writes/idle, and independent port timing.
 - Four-state Generic tests shall verify X exposure at startup, idle and write response slots, including latency 2 and unwritten lanes. Test that valid reads are not poisoned by a later request.
-- Check illegal configurations, out-of-range active addresses, collision diagnostics, and required resource mappings. Two-state simulation and formal tests should check that caller-visible valid behavior does not depend on arbitrary invalid output values.
+- Check illegal configurations, out-of-range active addresses, collision diagnostics, and required resource mappings. Two-state simulation may use randomized unspecified values to check that caller-visible valid behavior does not depend on invalid output values; formal tests are deferred.
 - Record support by backend, device family, tool version and complete parameter configuration; do not infer hardware support from a Generic simulation pass.
 
 ## 9. Decisions and remaining implementation work
@@ -272,7 +274,7 @@ Generic simulation validates enum and functional parameters but does not claim p
 | M16–M18 | AUTO/BLOCK/DISTRIBUTED; explicit requirements; no silent fallback. |
 | M19–M20 | Native resource composition permitted; feature emulation generally excluded. |
 
-Q01–Q03 architectural decisions are closed. Before implementation/qualification, settle Q07.5 verification methodology and Q07.6 development workflow, exact backend capability matrices, portable file path handling, diagnostic implementation, resource report checks and tests. No RTL implementation, compilation or hardware qualification is implied by this specification.
+Q01–Q03 architectural decisions are closed. Before implementation/qualification, settle Q07.6 development workflow, exact backend capability matrices, portable file path handling, diagnostic implementation, resource report checks and tests. No RTL implementation, compilation or hardware qualification is implied by this specification.
 
 ## 10. References
 
