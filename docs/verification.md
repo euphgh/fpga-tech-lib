@@ -1,6 +1,6 @@
 # FTL Verification and Qualification
 
-Status: agreed verification methodology (Q07.5). Tool invocation, build integration and CI policy remain Q07.6.
+Status: agreed verification methodology (Q07.5); development workflow policy is defined in [development.md](development.md). Implementation remains pending.
 
 ## 1. Purpose and scope
 
@@ -93,7 +93,7 @@ initial begin : check_parameters
 end
 ```
 
-Use a portable assertion/check style where practical and document tool limitations. Diagnostic naming details and runner implementation are Q07.6. If a vendor/tool diagnostic is the expected rejection, identify its specific reason and stage; prefer an FTL-owned check when feasible.
+Use a portable assertion/check style where practical and document tool limitations. Concrete diagnostic naming details and runner implementation will be established during reference-module development. If a vendor/tool diagnostic is the expected rejection, identify its specific reason and stage; prefer an FTL-owned check when feasible.
 
 ### 4.3 Pass/fail criteria
 
@@ -131,7 +131,7 @@ Illustrative Generic RAM cases (not a validated matrix):
 
 Each case records its name, parameter values, applicable backend/tool, expected outcome and, for rejection, expected stage and diagnostic. Excluding a combination from execution is distinct from expecting it to fail. Never silently drop a declared negative case.
 
-FTL owns its test configurations and expected results, not a general-purpose parameter sweep engine. A small explicit case list and simple execution scripts suffice initially. Future matrix expansion, include/exclude rules, constraints, parallel scheduling, result aggregation and reproduction may be provided by an independent tool/repository. Do not build that tool inside FTL or make it an initial dependency. The concrete case format and execution entry points remain Q07.6.
+FTL owns its test configurations and expected results, not a general-purpose parameter sweep engine. A small explicit case list and simple execution scripts suffice initially. Future matrix expansion, include/exclude rules, constraints, parallel scheduling, result aggregation and reproduction may be provided by an independent tool/repository. Do not build that tool inside FTL or make it an initial dependency. Use the GNU Make and shell-first workflow in development.md; concrete case formats and execution entry points will be established during implementation.
 
 ## 6. FPGA synthesis and physical qualification
 
@@ -170,7 +170,7 @@ Before claiming functional or hardware support, maintain the applicable primitiv
 - Vendor and deployment-intended inherited implementations meet the synthesis, resource and post-synthesis timing review requirements above.
 - Deployment claims are supported by the additional physical implementation checks.
 
-The build workflow, result format, diagnostic ID convention, tool version pinning, CI scheduling, artifacts and contributor/Agent procedures are Q07.6. This specification does not claim any tests, synthesis or hardware qualification have already run.
+The agreed build workflow, local tool-version records, artifact policy, deferred CI and Agent workflow are defined in development.md. Concrete result formats, diagnostic naming and execution scripts will be refined with actual implementations. This specification does not claim any tests, synthesis or hardware qualification have already run.
 
 ## 8. Decision traceability
 
@@ -185,7 +185,7 @@ The agreed Q07.5 decisions are consolidated by topic rather than treated as inde
 | V14–V19 | Separate test categories, assertion validation and expected-failure rules (section 4) |
 | V20–V23 | Synthesis, resource/timing checks and deployment qualification (section 6) |
 
-Q07.5 is resolved at the specification level; Q07.6 remains open.
+Q07.5 and Q07.6 are resolved at the policy level. Implementation and qualification remain pending.
 
 ## References
 
