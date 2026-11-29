@@ -91,64 +91,115 @@ Distinguish controlled/static clock selection from dynamic glitch-free switching
 
 ## 3. Backend architecture
 
-The public primitive specification is independent of any implementation. Generic is the complete functional reference backend for RTL simulation. Platform-specific backends can override individual primitives, and may inherit qualified implementations rather than reimplement every cell.
+The Generic backend provides a complete functional reference implementation of every public primitive. A platform backend implements only the primitives requiring a platform-specific implementation and inherits the remaining Generic RTL. The public specification, module name and interface are identical across implementations.
 
 ```text
 Application RTL
     |
 Public primitive contract
     |
-Build-time resolution (Bender)
+Bender target selection and override_files
     |
-Device family -> Vendor -> Generic
+Complete Generic source set + selected platform overrides
+    |
+Exactly one implementation per public primitive
 ```
 
-Example future chain: xilinx_ultrascale_plus -> xilinx -> generic. Initial implementation targets Generic and Xilinx; other vendors and families are future work, not currently supported platforms.
+Generic and Xilinx are the initial development targets. Other vendors and device families may be added incrementally; no support is implied by their names or by the availability of Generic RTL.
 
-### 3.1 Resolution and fallback
+### 3.1 Static implementation inheritance (Q04)
 
-- Resolve each primitive to exactly one implementation in a build.
-- Prefer the most specific applicable backend; walk its parent chain for missing implementations.
-- Inherit only implementations explicitly permitted for the requested usage and device/tool combination.
-- Generic completeness means functional simulation coverage, not universal synthesis or hardware deployment support.
-- If no eligible implementation exists, fail clearly. Do not silently fall back for unsupported parameter configurations or unsafe clock/CDC mappings.
-- Record the selected backend and source list reproducibly. Reject conflicting selections and duplicate definitions.
+Implementation inheritance is a deterministic source-selection operation, not a runtime or parameter-dependent fallback mechanism.
 
-Distinguish three qualification levels: functional simulation, synthesis acceptance, and hardware deployment qualification (including relevant resource/physical checks). A synthesizable generic clock gate or synchronizer is not automatically qualified for FPGA deployment.
+- Generic defines every public primitive.
+- A platform declares only its replacement RTL files; unoverridden Generic files remain selected.
+- Each public primitive resolves to exactly one implementation in a build. An override must preserve the public interface and contract.
+- A missing platform-specific implementation does not prevent simulation using the inherited Generic model, but it does not imply synthesis or deployment support.
+- Once an implementation has been selected, unsupported parameters, resource requirements, synthesis failures or physical constraints shall result in explicit errors. Never retry with another implementation or silently substitute resources.
+- Qualification applies to the instantiated primitive, selected implementation, device family, tool version and parameter combination, rather than requiring every primitive in a partially implemented backend to be deployable before any can be used.
 
-### 3.2 Bender integration
+Distinguish functional simulation, synthesis acceptance and hardware deployment qualification. Generic models may be simulation-only; synthesizability alone is not evidence of safe deployment. For example, a Generic clock gate may be suitable for functional simulation but not safe for FPGA clock routing. A Generic RAM must not claim physical RESOURCE compliance without the applicable deployment checks.
 
-Initially use same-name replacement source files, one file per primitive where practical, with mutually exclusive Bender target expressions. No additional runtime platform selector or mandatory generated wrapper is required. Bender does not implement inheritance itself; the target expressions encode selection and permitted fallback.
+Backend documentation shall record selected/inherited implementations and their qualification status. A machine-readable capability manifest is not required initially. Unsupported instantiated primitives must fail at the earliest reliable build, elaboration, synthesis or qualification stage. The exact enforcement mechanism is tool-dependent; a simulation-only fatal diagnostic is not sufficient evidence of synthesis rejection.
 
-Illustrative configuration only (not an implemented build file):
+### 3.2 Bender native source overrides (Q05)
+
+Use the current Bender release with native `override_files: true` support. Compatibility with older versions lacking this feature is not a requirement. Record the tested Bender version in the build/CI configuration.
+
+The unconditional source set contains shared packages and all Generic primitive RTL. Each vendor target adds an override source group containing only that platform's implemented replacements. Use Bender's native same-basename replacement mechanism rather than duplicate full source lists, growing per-cell exclusion expressions, generated wrappers, or a custom backend resolver.
+
+Illustrative Bender.yml (not yet an implemented or tested manifest):
 
 ```yaml
+package:
+  name: fpga_tech_lib
+
 sources:
-  - target: not(tc_xilinx)
-    files:
+  - src/common/tc_mem_pkg.sv
+
+  # Complete Generic baseline (abridged example).
+  - files:
       - src/generic/tc_cdc_single.sv
-  - target: tc_xilinx
+      - src/generic/tc_rst_async.sv
+      - src/generic/tc_mem_spram.sv
+      - src/generic/tc_clk_gate.sv
+
+  # Partial Xilinx implementation.
+  - target: ftl_xilinx
+    override_files: true
     files:
       - src/xilinx/tc_cdc_single.sv
+      - src/xilinx/tc_rst_async.sv
 ```
 
-This example demonstrates two-backend exclusivity only; production configuration must distinguish simulation and deployment, reject unsupported or conflicting targets, and handle inherited cells explicitly. A manifest and generator/validator may be introduced later when manual target maintenance becomes burdensome.
+In this example the Generic selection contains all four example modules. The Xilinx selection is expected to replace the CDC and reset files while retaining Generic SPRAM and clock gate files. Validate actual same-package override behavior using the current Bender release before accepting the manifest; the example is not evidence that this behavior has already been tested.
 
-Candidate repository layout:
+### 3.3 Target selection
+
+Backend targets use a library-specific namespace, independent of EDA tool and build-flow targets. Candidate names (final spelling subject to Q07) are:
+
+| Backend selection | Effective source set |
+| --- | --- |
+| No backend target | Generic |
+| ftl_generic | Generic |
+| ftl_xilinx | Generic plus Xilinx overrides |
+| ftl_altera (future) | Generic plus Altera overrides |
+| Multiple backend targets | Invalid |
+
+An explicit Generic target is equivalent to the default, but must not be combined with a vendor target. Vendor targets are mutually exclusive. Bender targets are additive flags, so this restriction must be enforced by the supported build/source-list validation flow; it is not guaranteed merely by listing the target groups in YAML. Reject conflicts, including explicit Generic plus Vendor, before consuming the source list. Tool targets (e.g. vivado, simulation, synthesis) shall not implicitly change the selected backend.
+
+Initial architecture needs only one Generic baseline and direct platform overrides. Do not implement an additional multi-level inheritance framework, generator or HDL wrapper. If family-specific overrides become necessary, evaluate their ordering and selection explicitly before extending the manifest.
+
+### 3.4 Source naming and override isolation
+
+One RTL module per source file is a mandatory convention for this library. The filename stem shall match the module name. A platform replacement uses the exact same basename and public module name as its Generic counterpart; helper modules and packages use separate, uniquely named files. Public and private identifiers shall use a library-specific naming convention (final prefix decided in Q07).
+
+Bender overrides match file basenames rather than HDL module identity. One-module-per-file and consistent names make replacement predictable, but do not alone prevent collisions with other packages in the dependency graph. Therefore:
+
+- Use library-specific names for RTL modules, packages and their file basenames.
+- Only intended replacement files belong to an override group; unrelated helpers or constraints must not be included in that group.
+- Verify each overridden basename corresponds to exactly one intended Generic source in this library and does not unintentionally match a source from another dependency.
+- Check resolved source lists for missing public primitives, duplicate module definitions, unintended removal of dependency files and conflicting backend selections. Fail explicitly on any ambiguity.
+- Keep selected source lists reproducible and inspectable. Validate Generic/default, every supported vendor target, conflicting targets and a dependency basename-collision test in CI using the tested Bender version.
+
+These checks are required because this library is intended to be consumed as a dependency. The concrete validation commands and integration mechanism will be established with the first Bender manifest; no custom resolution engine is required.
+
+### 3.5 Candidate repository layout
 
 ```text
 Bender.yml
 docs/
 src/
-  generic/
-  xilinx/
+  common/       # shared packages and internal definitions
+  generic/      # complete public primitive implementation set
+  xilinx/       # partial replacements
   altera/       # future
 constraints/
 test/
 scripts/
 ```
 
-Directory layout, target names, module namespace and coding conventions remain provisional.
+The module-per-file convention and override basename matching are agreed. Final namespace, directory layout details, coding style and target spelling remain subject to Q07.
 
 ## 4. Primitive implementation contract
 
@@ -189,23 +240,22 @@ For FPGA deployment, additionally check elaboration and synthesis, intended reso
 | D06 | No independent DPDISTRAM interface initially. |
 | D07 | Classify memory by logical port structure and access semantics independently of physical resources; initial public interfaces are synchronous-read only. LUTRAM may be used internally if compliant. |
 | D08 | Generic provides complete functional simulation reference implementations. |
-| D09 | Platform backends may override individual primitives and inherit eligible implementations. |
-| D10 | Fallback requires explicit qualification for the usage scenario. |
-| D11 | Resolve implementations at build time with Bender; begin with explicit target rules. |
+| D09 | Platform backends declare partial native replacements and inherit remaining Generic sources at build time. |
+| D10 | Static Generic inheritance is permitted; deployment requires per-primitive qualification. No parameter-dependent or failure-triggered fallback. |
+| D11 | Resolve implementations at build time using current Bender native override_files and mutually exclusive library-specific backend targets; Generic is the default. |
 | D12 | Define common interface, functional, timing, parameter and physical contracts. |
 | D13 | Common functional verification plus platform-specific qualification. |
 | D14 | Apply the design philosophy to all primitives: minimum necessary contracts, native capability first, portability by construction, explicit failure and platform-specific escape hatches. |
 | D15 | Memory provides no WRITE_MODE guarantee; only valid read responses are defined. Generic supports diagnostic X exposure. |
 | D16 | Memory RESOURCE is AUTO/BLOCK/DISTRIBUTED; explicit resource categories are requirements, with no silent fallback. |
+| D17 | One RTL module per file, matching module/file names across overrides; use library-specific names and validate override isolation across the dependency graph. |
 
 ## 6. Open questions and development risks
 
-The architecture is agreed; the following questions remain open. Q01–Q03 are archived below.
+The architecture is agreed; the following questions remain open. Q01–Q05 are archived below.
 
 | ID | Open question | Priority |
 | --- | --- | --- |
-| Q04 | How to declare, enforce and test eligible generic/inherited fallback for simulation and deployment. | High |
-| Q05 | Concrete Bender target namespace, exclusivity rules and scalable per-cell inheritance. | High |
 | Q06 | CDC/reset initialization, stage bounds, reset polarity and physical constraints; clock gating/mux switching contracts. | Before respective implementation |
 | Q07 | Final module naming, source organization and coding convention. | Before API freeze |
 
@@ -216,12 +266,14 @@ The architecture is agreed; the following questions remain open. Q01–Q03 are a
 | Q01 | Memory interface architecture and parameter/behavior contracts agreed; see [memory specification](memory.md). Final naming (Q07), implementation and qualification remain pending. |
 | Q02 | Synchronous-read public interfaces only; no independent LUTRAM or DPDISTRAM interface. Compliant internal LUTRAM implementations permitted. |
 | Q03 | Public resource enum AUTO/BLOCK/DISTRIBUTED, explicit requirements and no silent fallback; see memory specification. |
+| Q04 | Complete Generic baseline with static partial platform inheritance; no dynamic fallback. Document qualification per instantiated primitive/configuration. |
+| Q05 | Current Bender native override_files, Generic default, mutually exclusive namespaced targets, one module per file and override isolation checks. No custom resolver. Actual source resolution tests remain implementation work. |
 
 ### Development risks
 
-Risks to validate during development: family-specific memory mode/parameter limitations, vendor simulation versus generic initialization/collision differences, tool-specific constraints and resource inference, vendor library availability in CI, and duplicate module definitions in mixed PULP projects. No family-level capability matrix or actual FPGA synthesis/implementation results have yet been established.
+Risks to validate during development: family-specific memory mode/parameter limitations, vendor simulation versus generic initialization/collision differences, tool-specific constraints and resource inference, vendor library availability in CI, duplicate module definitions in mixed PULP projects, and unintended basename overrides across dependencies. Validate native same-package replacement and target conflict rejection with the actual Bender release before adopting the production manifest. No family-level capability matrix or actual FPGA synthesis/implementation results have yet been established.
 
-Suggested development order: settle Q04/Q05 and project conventions (Q07); finalize CDC/reset contracts and implement Generic primitives using the agreed memory specification; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
+Suggested development order: settle project conventions (Q07), implement and validate the Bender source selection baseline; finalize CDC/reset contracts and implement Generic primitives using the agreed memory specification; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
 
 ## 7. References
 
