@@ -35,7 +35,7 @@ module ftl_ram_sp #(
         && (DATA_WIDTH % ((WRITE_GRANULARITY > 0) ? WRITE_GRANULARITY : 1) == 0);
 
     // Keep invalid configurations out of array and part-select elaboration.
-    initial begin : check_parameters
+    task automatic check_parameters();
         if (DATA_WIDTH == 0) begin
             $fatal(1, "[FTL_RAM_SP_INVALID_WIDTH] DATA_WIDTH must be positive");
         end
@@ -48,16 +48,16 @@ module ftl_ram_sp #(
         if ((READ_LATENCY != 1) && (READ_LATENCY != 2)) begin
             $fatal(1, "[FTL_RAM_SP_INVALID_LATENCY] READ_LATENCY must be 1 or 2");
         end
-        if (!(INIT_MODE inside {INIT_NONE, INIT_ZERO, ftl_mem_pkg::INIT_FILE})) begin
+        if ((INIT_MODE inside {INIT_NONE, INIT_ZERO, ftl_mem_pkg::INIT_FILE}) !== 1'b1) begin
             $fatal(1, "[FTL_RAM_SP_INVALID_INIT_MODE] Invalid initialization mode");
         end
         if ((INIT_MODE == ftl_mem_pkg::INIT_FILE) != (INIT_FILE != "")) begin
             $fatal(1, "[FTL_RAM_SP_INVALID_INIT_FILE] INIT_MODE and INIT_FILE disagree");
         end
-        if (!(RESOURCE inside {MEM_AUTO, MEM_BLOCK, MEM_DISTRIBUTED})) begin
+        if ((RESOURCE inside {MEM_AUTO, MEM_BLOCK, MEM_DISTRIBUTED}) !== 1'b1) begin
             $fatal(1, "[FTL_RAM_SP_INVALID_RESOURCE] Invalid resource category");
         end
-    end
+    endtask
 
     if (VALID_GEOMETRY && ((READ_LATENCY == 1) || (READ_LATENCY == 2))) begin : gen_memory
         logic [DATA_WIDTH-1:0] mem [0:DEPTH-1];
@@ -130,6 +130,7 @@ module ftl_ram_sp #(
         endtask
 
         initial begin : initialize_memory
+            check_parameters();
             case (INIT_MODE)
                 INIT_NONE: begin
                     for (int unsigned i = 0; i < DEPTH; i++) begin
@@ -192,6 +193,10 @@ module ftl_ram_sp #(
             assign rdata = read_delay_q;
         end
     end else begin : gen_invalid
+        initial begin : reject_configuration
+            check_parameters();
+        end
+
         assign rdata = 'x;
     end
 endmodule
