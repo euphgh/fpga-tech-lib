@@ -211,6 +211,8 @@ Do not apply broad false paths that hide synchronizer inter-stage timing or down
 
 ### 4.2 Verification and qualification
 
+The normative verification methodology and acceptance criteria are defined in [verification.md](verification.md). Q07.5 is resolved: use self-checking SystemVerilog tests, VCS plus Verilator for Generic, VCS plus Vivado Simulator for Xilinx, separate diagnostic and negative tests, and explicit parameter cases. Formal verification and coverage metrics are deferred. Hardware implementations require synthesis, resource mapping and post-synthesis timing checks; deployment qualification additionally requires applicable physical implementation evidence.
+
 Each primitive requires a written specification and common testbench before support is claimed. Test normal behavior, boundary parameters, initialization, timing, illegal operations, and supported configurations. Generic and vendor simulations use the same contract and tests where practical; asynchronous primitives require property-based checks that respect sampling uncertainty.
 
 For FPGA deployment, additionally check elaboration and synthesis, intended resource mapping, necessary constraints and attributes, CDC/RDC analysis and relevant timing/implementation reports. Record supported tool versions and device families. Keep a capability matrix distinguishing implemented, simulation-tested, synthesis-tested and deployment-qualified configurations. Missing validation is not equivalent to support.
@@ -245,7 +247,6 @@ The architecture is agreed; the following questions remain open. Q01–Q05 are a
 | ID | Open question | Priority |
 | --- | --- | --- |
 | Q06 | CDC/reset initialization, stage bounds, reset polarity and physical constraints; clock gating/mux switching contracts. | Before respective implementation |
-| Q07.5 | Verification methodology, tools, coverage and test execution details. | Before test implementation |
 | Q07.6 | Build, lint, CI, contribution workflow and AGENTS.md details. | Before implementation workflow freeze |
 
 ### Resolved questions
@@ -257,13 +258,14 @@ The architecture is agreed; the following questions remain open. Q01–Q05 are a
 | Q03 | Public resource enum AUTO/BLOCK/DISTRIBUTED, explicit requirements and no silent fallback; see memory specification. |
 | Q04 | Complete Generic baseline with static partial platform inheritance; no dynamic fallback. Document qualification per instantiated primitive/configuration. |
 | Q05 | Current Bender native override_files, Generic default, mutually exclusive namespaced targets, one module per file and override isolation checks. No custom resolver. Actual source resolution tests remain implementation work. |
-| Q07.1–Q07.4, Q07.7 | Primitive-centric organization, naming, HDL coding rules, platform boundaries and FTL project identity agreed (S01–S18); see [development conventions](development.md). Q07.5 and Q07.6 remain open. |
+| Q07.1–Q07.4, Q07.7 | Primitive-centric organization, naming, HDL coding rules, platform boundaries and FTL project identity agreed (S01–S18); see [development conventions](development.md). Q07.6 remains open. |
+| Q07.5 | Lightweight self-checking SystemVerilog tests, dual-tool simulation, separate X/negative tests, explicit parameter cases, and mandatory hardware synthesis qualification; see [verification specification](verification.md). |
 
 ### Development risks
 
 Risks to validate during development: family-specific memory mode/parameter limitations, vendor simulation versus generic initialization/collision differences, tool-specific constraints and resource inference, vendor library availability in CI, duplicate module definitions in mixed PULP projects, and unintended basename overrides across dependencies. Validate native same-package replacement and target conflict rejection with the actual Bender release before adopting the production manifest. No family-level capability matrix or actual FPGA synthesis/implementation results have yet been established.
 
-Suggested development order: settle verification methodology (Q07.5) and development workflow (Q07.6), implement and validate the Bender source selection baseline; finalize CDC/reset contracts and implement Generic primitives using the agreed memory specification; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
+Suggested development order: settle development workflow (Q07.6), implement and validate the Bender source selection baseline; finalize CDC/reset contracts and implement Generic primitives using the agreed memory specification; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
 
 ## 7. References
 
