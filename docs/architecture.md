@@ -1,11 +1,11 @@
-# FPGA Technology Library — Initial Architecture
+# FTL — FPGA Technology Library Architecture
 
 Status: agreed architectural baseline; memory contract specified, other primitive details and backend qualification remain open.
 Date: 2026-11-28
 
 ## 1. Purpose and scope
 
-fpga-tech-lib is an independent, FPGA-first SystemVerilog technology-dependent primitive library managed with Bender. It isolates application RTL from vendor-specific primitives, macros, synthesis attributes and physical implementation requirements. It is not a general-purpose RTL component library or a complete portable replica of XPM.
+FTL (FPGA Technology Library) is an independent, FPGA-first SystemVerilog technology-dependent primitive library managed with Bender. It isolates application RTL from vendor-specific primitives, macros, synthesis attributes and physical implementation requirements. It is not a general-purpose RTL component library or a complete portable replica of XPM.
 
 A primitive qualifies when its implementation needs dedicated hardware resources, technology-specific physical guarantees, synthesis attributes or constraints, or a vendor-specific interface that cannot reliably be replaced by ordinary portable RTL. Keep the technology layer thin, with single-purpose interfaces. Build higher-level protocols from these primitives in application RTL or common-cell libraries.
 
@@ -40,24 +40,24 @@ Explicit backend inheritance is not a license to retry unsupported parameters ag
 
 ## 2. Initial primitive inventory
 
-The following names and priorities are working proposals, not frozen public APIs. P0 is the initial target inventory; P1 is deferred.
+Memory module names follow the agreed development conventions. CDC, reset and clock names and detailed contracts remain candidates pending Q06. P0 is the initial target inventory; P1 is deferred.
 
 | Category | Candidate module | Function | Priority | Xilinx implementation candidate |
 | --- | --- | --- | --- | --- |
-| CDC | tc_cdc_single | Single-bit level synchronizer | P0 | XPM_CDC_SINGLE |
-| Reset | tc_rst_async | Asynchronous assertion, synchronous deassertion | P0 | XPM_CDC_ASYNC_RST |
-| Memory | tc_mem_spram | Single-port RAM | P0 | XPM_MEMORY_SPRAM |
-| Memory | tc_mem_sdpram | Simple dual-port RAM | P0 | XPM_MEMORY_SDPRAM |
-| Memory | tc_mem_tdpram | True dual-port RAM | P0 | XPM_MEMORY_TDPRAM |
-| Memory | tc_mem_sprom | Single-port ROM | P0 | XPM_MEMORY_SPROM |
-| Memory | tc_mem_dprom | Dual-port ROM | P0 | XPM_MEMORY_DPROM |
-| Clock | tc_clk_buf | Dedicated clock buffering | P0 | BUFG or equivalent |
-| Clock | tc_clk_gate | Functional clock gating | P0 | BUFGCE or equivalent |
-| Clock | tc_clk_mux2 | Static or controlled clock selection | P0 | BUFGMUX or equivalent |
-| Clock | tc_clk_inv | Clock inversion | P1 | Device-specific or RTL |
-| Clock | tc_clk_and2 / tc_clk_or2 / tc_clk_xor2 | Clock logic | P1 | Device-specific, if safe |
-| Clock | tc_clk_mux2_glitchfree | Dynamic glitch-free switching | P1 | BUFGCTRL or equivalent |
-| Clock | tc_clk_div | Clock division | P1 | BUFGCE_DIV or equivalent |
+| CDC | ftl_cdc_sync | Single-bit level synchronizer | P0 | XPM_CDC_SINGLE |
+| Reset | ftl_rst_sync | Asynchronous assertion, synchronous deassertion | P0 | XPM_CDC_ASYNC_RST |
+| Memory | ftl_ram_sp | Single-port RAM | P0 | XPM_MEMORY_SPRAM |
+| Memory | ftl_ram_sdp | Simple dual-port RAM | P0 | XPM_MEMORY_SDPRAM |
+| Memory | ftl_ram_tdp | True dual-port RAM | P0 | XPM_MEMORY_TDPRAM |
+| Memory | ftl_rom_sp | Single-port ROM | P0 | XPM_MEMORY_SPROM |
+| Memory | ftl_rom_dp | Dual-port ROM | P0 | XPM_MEMORY_DPROM |
+| Clock | ftl_clk_buf | Dedicated clock buffering | P0 | BUFG or equivalent |
+| Clock | ftl_clk_gate | Functional clock gating | P0 | BUFGCE or equivalent |
+| Clock | ftl_clk_mux2 | Static or controlled clock selection | P0 | BUFGMUX or equivalent |
+| Clock | ftl_clk_inv | Clock inversion | P1 | Device-specific or RTL |
+| Clock | ftl_clk_and2 / ftl_clk_or2 / ftl_clk_xor2 | Clock logic | P1 | Device-specific, if safe |
+| Clock | ftl_clk_mux2_glitchfree | Dynamic glitch-free switching | P1 | BUFGCTRL or equivalent |
+| Clock | ftl_clk_div | Clock division | P1 | BUFGCE_DIV or equivalent |
 
 ### 2.1 CDC and reset
 
@@ -132,31 +132,31 @@ Illustrative Bender.yml (not yet an implemented or tested manifest):
 
 ```yaml
 package:
-  name: fpga_tech_lib
+  name: ftl
 
 sources:
-  - src/common/tc_mem_pkg.sv
+  - common/design/ftl_mem_pkg.sv
 
   # Complete Generic baseline (abridged example).
   - files:
-      - src/generic/tc_cdc_single.sv
-      - src/generic/tc_rst_async.sv
-      - src/generic/tc_mem_spram.sv
-      - src/generic/tc_clk_gate.sv
+      - modules/cdc_sync/design/generic/ftl_cdc_sync.sv
+      - modules/rst_sync/design/generic/ftl_rst_sync.sv
+      - modules/ram_sp/design/generic/ftl_ram_sp.sv
+      - modules/clk_gate/design/generic/ftl_clk_gate.sv
 
   # Partial Xilinx implementation.
   - target: ftl_xilinx
     override_files: true
     files:
-      - src/xilinx/tc_cdc_single.sv
-      - src/xilinx/tc_rst_async.sv
+      - modules/cdc_sync/design/xilinx/ftl_cdc_sync.sv
+      - modules/rst_sync/design/xilinx/ftl_rst_sync.sv
 ```
 
 In this example the Generic selection contains all four example modules. The Xilinx selection is expected to replace the CDC and reset files while retaining Generic SPRAM and clock gate files. Validate actual same-package override behavior using the current Bender release before accepting the manifest; the example is not evidence that this behavior has already been tested.
 
 ### 3.3 Target selection
 
-Backend targets use a library-specific namespace, independent of EDA tool and build-flow targets. Candidate names (final spelling subject to Q07) are:
+Backend targets use a library-specific namespace, independent of EDA tool and build-flow targets. The agreed target namespace is ftl_:
 
 | Backend selection | Effective source set |
 | --- | --- |
@@ -172,7 +172,7 @@ Initial architecture needs only one Generic baseline and direct platform overrid
 
 ### 3.4 Source naming and override isolation
 
-One RTL module per source file is a mandatory convention for this library. The filename stem shall match the module name. A platform replacement uses the exact same basename and public module name as its Generic counterpart; helper modules and packages use separate, uniquely named files. Public and private identifiers shall use a library-specific naming convention (final prefix decided in Q07).
+One RTL module per source file is a mandatory convention for this library. The filename stem shall match the module name. A platform replacement uses the exact same basename and public module name as its Generic counterpart; helper modules and packages use separate, uniquely named files. Public and private design units shall use the ftl_ namespace defined in [development.md](development.md).
 
 Bender overrides match file basenames rather than HDL module identity. One-module-per-file and consistent names make replacement predictable, but do not alone prevent collisions with other packages in the dependency graph. Therefore:
 
@@ -184,22 +184,9 @@ Bender overrides match file basenames rather than HDL module identity. One-modul
 
 These checks are required because this library is intended to be consumed as a dependency. The concrete validation commands and integration mechanism will be established with the first Bender manifest; no custom resolution engine is required.
 
-### 3.5 Candidate repository layout
+### 3.5 Repository layout
 
-```text
-Bender.yml
-docs/
-src/
-  common/       # shared packages and internal definitions
-  generic/      # complete public primitive implementation set
-  xilinx/       # partial replacements
-  altera/       # future
-constraints/
-test/
-scripts/
-```
-
-The module-per-file convention and override basename matching are agreed. Final namespace, directory layout details, coding style and target spelling remain subject to Q07.
+The agreed organization is primitive-centric: each primitive has a directory under modules/ containing design/<backend>/, tests/ and optional constraints/<backend>/. Shared design and verification infrastructure is centralized under common/; cross-primitive integration tests reside under tests/integration/. Maintain one root Bender.yml. See [development conventions](development.md) for the normative directory tree, naming and RTL rules.
 
 ## 4. Primitive implementation contract
 
@@ -249,6 +236,7 @@ For FPGA deployment, additionally check elaboration and synthesis, intended reso
 | D15 | Memory provides no WRITE_MODE guarantee; only valid read responses are defined. Generic supports diagnostic X exposure. |
 | D16 | Memory RESOURCE is AUTO/BLOCK/DISTRIBUTED; explicit resource categories are requirements, with no silent fallback. |
 | D17 | One RTL module per file, matching module/file names across overrides; use library-specific names and validate override isolation across the dependency graph. |
+| D18 | Project identity FTL; repository and Bender package ftl; ftl_ namespace. Primitive-centric layout and development conventions S01–S18 are defined in development.md. |
 
 ## 6. Open questions and development risks
 
@@ -257,23 +245,25 @@ The architecture is agreed; the following questions remain open. Q01–Q05 are a
 | ID | Open question | Priority |
 | --- | --- | --- |
 | Q06 | CDC/reset initialization, stage bounds, reset polarity and physical constraints; clock gating/mux switching contracts. | Before respective implementation |
-| Q07 | Final module naming, source organization and coding convention. | Before API freeze |
+| Q07.5 | Verification methodology, tools, coverage and test execution details. | Before test implementation |
+| Q07.6 | Build, lint, CI, contribution workflow and AGENTS.md details. | Before implementation workflow freeze |
 
 ### Resolved questions
 
 | ID | Resolution |
 | --- | --- |
-| Q01 | Memory interface architecture and parameter/behavior contracts agreed; see [memory specification](memory.md). Final naming (Q07), implementation and qualification remain pending. |
+| Q01 | Memory interface architecture and parameter/behavior contracts agreed; see [memory specification](memory.md). Naming is aligned with development.md; implementation and qualification remain pending. |
 | Q02 | Synchronous-read public interfaces only; no independent LUTRAM or DPDISTRAM interface. Compliant internal LUTRAM implementations permitted. |
 | Q03 | Public resource enum AUTO/BLOCK/DISTRIBUTED, explicit requirements and no silent fallback; see memory specification. |
 | Q04 | Complete Generic baseline with static partial platform inheritance; no dynamic fallback. Document qualification per instantiated primitive/configuration. |
 | Q05 | Current Bender native override_files, Generic default, mutually exclusive namespaced targets, one module per file and override isolation checks. No custom resolver. Actual source resolution tests remain implementation work. |
+| Q07.1–Q07.4, Q07.7 | Primitive-centric organization, naming, HDL coding rules, platform boundaries and FTL project identity agreed (S01–S18); see [development conventions](development.md). Q07.5 and Q07.6 remain open. |
 
 ### Development risks
 
 Risks to validate during development: family-specific memory mode/parameter limitations, vendor simulation versus generic initialization/collision differences, tool-specific constraints and resource inference, vendor library availability in CI, duplicate module definitions in mixed PULP projects, and unintended basename overrides across dependencies. Validate native same-package replacement and target conflict rejection with the actual Bender release before adopting the production manifest. No family-level capability matrix or actual FPGA synthesis/implementation results have yet been established.
 
-Suggested development order: settle project conventions (Q07), implement and validate the Bender source selection baseline; finalize CDC/reset contracts and implement Generic primitives using the agreed memory specification; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
+Suggested development order: settle verification methodology (Q07.5) and development workflow (Q07.6), implement and validate the Bender source selection baseline; finalize CDC/reset contracts and implement Generic primitives using the agreed memory specification; add Xilinx overrides and shared tests; qualify clock cells and FPGA mappings. Deferred features should not block the initial core unless a concrete requirement arises.
 
 ## 7. References
 
