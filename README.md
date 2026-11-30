@@ -8,7 +8,7 @@ It isolates technology-specific hardware resources and physical implementation d
 
 FTL is in the specification and initial development stage. The architecture, memory contracts, development conventions and verification methodology are documented. The first Generic implementation of ftl_ram_sp, shared memory package, local Make/Bender flow and initial testbenches are available for local validation. The initial Generic single-port RAM matrix has passed local VCS/Verilator simulation and Slang lint; formatting checks also pass with the shared configuration and documented local layout exceptions. See [local validation results](#local-validation-results-2026-11-30) for the tested scope and environment limitations. No synthesis or platform qualification has been established; this is not a usable release. Xilinx implementation remains pending.
 
-The agreed project and Bender package name is `ftl`. The GitHub repository currently retains its original name, `fpga-tech-lib`, pending a separate rename.
+The project, GitHub repository and Bender package are named `ftl`.
 
 ## Design philosophy
 
@@ -170,11 +170,12 @@ implementation or board qualification was performed; the Xilinx backend remains 
 | [Development conventions](docs/development.md) | Repository layout, naming, RTL coding, tools and development workflow |
 | [Verification and qualification](docs/verification.md) | Simulation tools, test organization, negative tests and hardware acceptance |
 | [Memory specification](docs/memory.md) | Public RAM/ROM interfaces, timing, initialization, resource selection and collision contracts |
+| [P2 Xilinx development plan](docs/ram-sp-xilinx-plan.md) | Single-port RAM vendor implementation, integration, verification, qualification and risk register |
 
 The documentation is intended for engineers and automated development agents alike. Agent-specific execution procedures are maintained separately in AGENTS.md and .agents/skills/ rather than embedded in the technical specifications.
 
 ## Development direction
 
-The next milestone is refining the initial `ftl_ram_sp` Generic validation, followed by Xilinx implementation, shared tests and synthesis qualification. The actual workflow will inform further development of the remaining primitives and reusable development skills.
+The initial Generic validation is sufficient to begin P2. Follow the [P2 Xilinx development plan](docs/ram-sp-xilinx-plan.md) for native implementation, Bender integration, shared VCS/XSim tests, synthesis qualification and risk resolution. The plan does not establish Xilinx support before actual verification. After P2, use the proven workflow to refine the development skills and expand the remaining primitives.
 
 FTL draws inspiration from [PULP tech_cells_generic](https://github.com/pulp-platform/tech_cells_generic), [OpenTitan hardware primitives](https://opentitan.org/book/hw/ip/prim/index.html) and native FPGA primitive libraries, while retaining its own public contracts and scope.
