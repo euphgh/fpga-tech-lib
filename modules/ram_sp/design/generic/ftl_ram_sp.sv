@@ -17,11 +17,11 @@ module ftl_ram_sp #(
     localparam int unsigned WE_WIDTH = (WRITE_GRANULARITY > 0 && DATA_WIDTH >= WRITE_GRANULARITY)
         ? DATA_WIDTH / WRITE_GRANULARITY : 1
 ) (
-    input  logic clk,
-    input  logic en,
-    input  logic [WE_WIDTH-1:0] we,
-    input  logic [ADDR_WIDTH-1:0] addr,
-    input  logic [((DATA_WIDTH > 0) ? DATA_WIDTH : 1)-1:0] wdata,
+    input logic clk,
+    input logic en,
+    input logic [WE_WIDTH-1:0] we,
+    input logic [ADDR_WIDTH-1:0] addr,
+    input logic [((DATA_WIDTH > 0) ? DATA_WIDTH : 1)-1:0] wdata,
     output logic [((DATA_WIDTH > 0) ? DATA_WIDTH : 1)-1:0] rdata
 );
     import ftl_mem_pkg::INIT_NONE;
@@ -60,7 +60,7 @@ module ftl_ram_sp #(
     endtask
 
     if (VALID_GEOMETRY && ((READ_LATENCY == 1) || (READ_LATENCY == 2))) begin : gen_memory
-        logic [DATA_WIDTH-1:0] mem [0:DEPTH-1];
+        logic [DATA_WIDTH-1:0] mem[0:DEPTH-1];
         logic [DATA_WIDTH-1:0] read_q;
 
         // A strict parser avoids simulator-dependent readmemh truncation,
@@ -164,7 +164,7 @@ module ftl_ram_sp #(
                 if ($isunknown(we) || $isunknown(addr)) begin
                     $fatal(1, "[FTL_RAM_SP_UNKNOWN_CONTROL] Active we or addr is unknown");
                 end
-                if ({1'b0, addr} >= (ADDR_WIDTH+1)'(DEPTH)) begin
+                if ({1'b0, addr} >= (ADDR_WIDTH + 1)'(DEPTH)) begin
                     $fatal(1, "[FTL_RAM_SP_INVALID_ADDR] Active address is out of range");
                 end else if (|we) begin
                     // Independent lanes retain disabled bits.

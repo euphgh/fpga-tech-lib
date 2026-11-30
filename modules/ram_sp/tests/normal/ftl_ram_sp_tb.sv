@@ -8,13 +8,14 @@ module ftl_ram_sp_tb #(
     parameter int unsigned READ_LATENCY = 1,
     parameter int unsigned INIT_KIND = 0
 );
+    // verilog_format: off  // Keep time declarations on separate lines.
     timeunit 1ns;
     timeprecision 1ps;
+    // verilog_format: on
 
     localparam int unsigned ADDR_WIDTH = (DEPTH > 1) ? $clog2(DEPTH) : 1;
     localparam int unsigned WE_WIDTH = DATA_WIDTH / WRITE_GRANULARITY;
-    localparam ftl_mem_pkg::mem_init_mode_e INIT_MODE =
-        ftl_mem_pkg::mem_init_mode_e'(INIT_KIND);
+    localparam ftl_mem_pkg::mem_init_mode_e INIT_MODE = ftl_mem_pkg::mem_init_mode_e'(INIT_KIND);
     localparam string INIT_FILE = (INIT_KIND == 2) ? "init.hex" : "";
 
     logic clk = 0;
@@ -24,8 +25,8 @@ module ftl_ram_sp_tb #(
     logic [DATA_WIDTH-1:0] wdata = '0;
     logic [DATA_WIDTH-1:0] rdata;
 
-    logic [DATA_WIDTH-1:0] model [0:DEPTH-1];
-    bit known [0:DEPTH-1];
+    logic [DATA_WIDTH-1:0] model[0:DEPTH-1];
+    bit known[0:DEPTH-1];
     logic [DATA_WIDTH-1:0] expected_q;
     bit valid_q = 0;
     int unsigned checks = 0;
@@ -49,12 +50,14 @@ module ftl_ram_sp_tb #(
 
     always #5ns clk = ~clk;
 
+    // verilog_format: off  // Keep one task formal argument per line.
     task automatic step(
         input bit enable,
         input logic [WE_WIDTH-1:0] mask,
         input logic [ADDR_WIDTH-1:0] address,
         input logic [DATA_WIDTH-1:0] data
     );
+    // verilog_format: on
         bit valid_now;
         logic [DATA_WIDTH-1:0] expected_now;
 
@@ -142,8 +145,8 @@ module ftl_ram_sp_tb #(
 
         // Exercise every independently enabled lane and preserve other bits.
         for (int unsigned lane = 0; lane < WE_WIDTH; lane++) begin
-            step(1, WE_WIDTH'(1) << lane, ADDR_WIDTH'(DEPTH-1), '1);
-            step(1, '0, ADDR_WIDTH'(DEPTH-1), '0);
+            step(1, WE_WIDTH'(1) << lane, ADDR_WIDTH'(DEPTH - 1), '1);
+            step(1, '0, ADDR_WIDTH'(DEPTH - 1), '0);
         end
 
         // Flush a possible final pending response.

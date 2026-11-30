@@ -6,7 +6,7 @@ It isolates technology-specific hardware resources and physical implementation d
 
 ## Project status
 
-FTL is in the specification and initial development stage. The architecture, memory contracts, development conventions and verification methodology are documented. The first Generic implementation of ftl_ram_sp, shared memory package, local Make/Bender flow and initial testbenches are available for local validation. No simulation, lint, synthesis or platform qualification results have yet been established; this is not a usable release. Xilinx implementation remains pending.
+FTL is in the specification and initial development stage. The architecture, memory contracts, development conventions and verification methodology are documented. The first Generic implementation of ftl_ram_sp, shared memory package, local Make/Bender flow and initial testbenches are available for local validation. The initial Generic single-port RAM matrix has passed local VCS/Verilator simulation and Slang lint; formatting checks also pass with the shared configuration and documented local layout exceptions. See [local validation results](#local-validation-results-2026-11-30) for the tested scope and environment limitations. No synthesis or platform qualification has been established; this is not a usable release. Xilinx implementation remains pending.
 
 The agreed project and Bender package name is `ftl`. The GitHub repository currently retains its original name, `fpga-tech-lib`, pending a separate rename.
 
@@ -116,7 +116,51 @@ make test-negative MODULE=ram_sp SIM=vcs
 make test-negative MODULE=ram_sp SIM=verilator
 ```
 
-Use CASE to select an individual case (for example, CASE=latency_2 with the normal test). See the [single-port RAM test plan](modules/ram_sp/tests/README.md) for the case inventory and expected outcomes. Results and tool records are written under build/. These initial commands are unvalidated and may need local tool-specific adjustments. The Generic RAM is a functional reference model, not a qualified synthesis implementation.
+Use CASE to select an individual case (for example, CASE=latency_2 with the normal test). See the [single-port RAM test plan](modules/ram_sp/tests/README.md) for the case inventory and expected outcomes. Results and tool records are written under build/. The results and environment limitations of the local run are recorded below. The Generic RAM is a functional reference model, not a qualified synthesis implementation.
+
+### Local validation results (2026-11-30)
+
+The initial Generic `ram_sp` matrix passed all 51 applicable simulation runs:
+
+| Category | VCS | Verilator |
+| --- | --- | --- |
+| Normal | 7/7 passed | 7/7 passed |
+| X diagnostics | 2/2 passed | Not applicable: two-state simulation |
+| Negative | 19/19 passed | 16/16 passed; 3 unknown-control cases not applicable |
+
+Normal tests completed 147 valid read comparisons per simulator. Negative tests
+matched the intended FTL diagnostic and termination; operation tests also reached
+the trigger marker. VCS returned 0 after the expected `$fatal`, while Verilator
+returned 1. The runner checks diagnostics and termination records as well as exit
+status. Slang design and normal-test lint passed with zero errors and warnings
+after supplying the default `1ns/1ps` timescale.
+
+Tools used: GNU Make 4.4.1, Bash 5.2.21, Bender 0.32.1,
+Slang 11.0.0+7ddf4059f, VCS W-2024.09-SP1_Full64, Verilator 5.054,
+GCC 9.5.0 and Clang 18.1.3. VCS ran outside the agent sandbox and emitted
+`LINX_KRNL` for Linux 6.17.11-061711-generic; these results do not establish vendor
+support for the host OS. The missing-file negative test also emitted the expected
+`STASKW_CO` warning before its FTL diagnostic.
+
+Formatting subsequently passed with system-installed Verible
+v0.0-4302-gc6b29d62 and `.verible-format`. The configuration retains four-space
+indentation and a 100-column target; narrowly scoped native format-control comments
+preserve separate time declarations and task formal arguments as documented in
+[development conventions](docs/development.md#72-static-analysis-and-formatting).
+Repeated formatting changed no files. Token comparisons for all six SV files
+matched after excluding added format-control comments, and both lint targets
+passed again. Simulation was not repeated for these whitespace/comment-only changes.
+
+Per-case parameters, commands, tool records and logs are under
+`build/test/ram_sp/generic/<sim>/<category>/<case>/`; lint evidence is under
+`build/lint/generic/`, and the result inventory and source hashes are under
+`build/qualification/`. Formatting follow-up snapshots are under
+`build/format/layout-fix/`. These generated artifacts are ignored by Git and must
+be retained separately when transferring validation evidence.
+
+This result covers only the explicit cases in the [test plan](modules/ram_sp/tests/README.md).
+Normal cases use `MEM_AUTO`. No synthesis, physical resource mapping, timing,
+implementation or board qualification was performed; the Xilinx backend remains pending.
 
 ## Documentation
 
@@ -131,6 +175,6 @@ The documentation is intended for engineers and automated development agents ali
 
 ## Development direction
 
-The next milestone is local validation and refinement of the initial `ftl_ram_sp` Generic implementation, followed by Xilinx implementation, shared tests and synthesis qualification. The actual workflow will inform further development of the remaining primitives and reusable development skills.
+The next milestone is refining the initial `ftl_ram_sp` Generic validation, followed by Xilinx implementation, shared tests and synthesis qualification. The actual workflow will inform further development of the remaining primitives and reusable development skills.
 
 FTL draws inspiration from [PULP tech_cells_generic](https://github.com/pulp-platform/tech_cells_generic), [OpenTitan hardware primitives](https://opentitan.org/book/hw/ip/prim/index.html) and native FPGA primitive libraries, while retaining its own public contracts and scope.

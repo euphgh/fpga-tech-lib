@@ -3,8 +3,10 @@
 module ftl_ram_sp_op_negative_tb #(
     parameter int unsigned TEST_CASE = 0
 );
+    // verilog_format: off  // Keep time declarations on separate lines.
     timeunit 1ns;
     timeprecision 1ps;
+    // verilog_format: on
 
     logic clk = 0;
     logic en = 0;

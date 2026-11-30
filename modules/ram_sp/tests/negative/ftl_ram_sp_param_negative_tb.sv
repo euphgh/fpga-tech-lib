@@ -3,8 +3,10 @@
 module ftl_ram_sp_param_negative_tb #(
     parameter int unsigned TEST_CASE = 0
 );
+    // verilog_format: off  // Keep time declarations on separate lines.
     timeunit 1ns;
     timeprecision 1ps;
+    // verilog_format: on
 
     localparam int unsigned DATA_WIDTH = (TEST_CASE == 1) ? 0 : 8;
     localparam int unsigned DEPTH = (TEST_CASE == 2) ? 0 : 2;
@@ -14,8 +16,7 @@ module ftl_ram_sp_param_negative_tb #(
     localparam ftl_mem_pkg::mem_init_mode_e INIT_MODE =
         (TEST_CASE == 6 || TEST_CASE >= 9) ? ftl_mem_pkg::INIT_FILE :
         ((TEST_CASE == 8) ? ftl_mem_pkg::mem_init_mode_e'(99) : ftl_mem_pkg::INIT_NONE);
-    localparam string INIT_FILE =
-        (TEST_CASE == 7 || TEST_CASE >= 9) ? "negative.hex" : "";
+    localparam string INIT_FILE = (TEST_CASE == 7 || TEST_CASE >= 9) ? "negative.hex" : "";
     localparam ftl_mem_pkg::mem_resource_e RESOURCE =
         (TEST_CASE == 0) ? ftl_mem_pkg::mem_resource_e'(99) : ftl_mem_pkg::MEM_AUTO;
 

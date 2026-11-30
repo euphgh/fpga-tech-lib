@@ -3,8 +3,10 @@
 module ftl_ram_sp_xprop_tb #(
     parameter int unsigned READ_LATENCY = 1
 );
+    // verilog_format: off  // Keep time declarations on separate lines.
     timeunit 1ns;
     timeprecision 1ps;
+    // verilog_format: on
 
     logic clk = 0;
     logic en = 0;
@@ -33,6 +35,7 @@ module ftl_ram_sp_xprop_tb #(
 
     always #5ns clk = ~clk;
 
+    // verilog_format: off  // Keep one task formal argument per line.
     task automatic step(
         input logic enable,
         input logic [1:0] mask,
@@ -40,6 +43,7 @@ module ftl_ram_sp_xprop_tb #(
         input logic [15:0] data,
         input logic [15:0] expected
     );
+    // verilog_format: on
         logic [15:0] observed_expected;
 
         @(negedge clk);

@@ -25,5 +25,5 @@ slang --version | tee "$work/slang.version"
 bender script flist "${targets[@]}" > "$work/sources.f"
 (
     cd "$work"
-    slang --lint-only -f sources.f
+    slang --lint-only --timescale 1ns/1ps -f sources.f
 ) 2>&1 | tee "$work/lint.log"

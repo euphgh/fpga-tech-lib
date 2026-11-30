@@ -99,12 +99,19 @@ run_case() {
                 exit 1
             fi
         else
+            # VCS W-2024.09-SP1 may return zero after $fatal; require its
+            # fatal and finish records as well as the expected diagnostic.
             # Verilator may terminate a SystemVerilog fatal via SIGABRT.
-            # Require the explicit FTL diagnostic and reject other failures.
-            if [[ "$sim" == vcs && "$rc" != 1 ]] ||
+            if [[ "$sim" == vcs ]] &&
+                { [[ $(grep -c '^Fatal:' sim.log) != 1 ]] ||
+                  ! grep -q '^\$finish called from file' sim.log; }; then
+                echo "FAIL: missing or multiple VCS fatal records ($name)" >&2
+                exit 1
+            fi
+            if [[ "$sim" == vcs && "$rc" != 0 && "$rc" != 1 ]] ||
                 [[ "$sim" == verilator && "$rc" != 1 && "$rc" != 134 ]] ||
                 ! grep -Fq "[$expected]" sim.log ||
-                grep -Eq 'FTL_TEST_UNEXPECTED_SUCCESS|FTL_TEST_TIMEOUT|FTL_TEST_PASS|Segmentation fault|[Ll]icense.*(fail|unavailable)' sim.log; then
+                grep -Eq 'FTL_TEST_UNEXPECTED_SUCCESS|FTL_TEST_TIMEOUT|FTL_TEST_PASS|^Error|Segmentation fault|[Ll]icense.*(fail|unavailable)' sim.log; then
                 echo "FAIL: expected $expected ($name); rc=$rc; see $work/sim.log" >&2
                 exit 1
             fi

@@ -201,6 +201,22 @@ Resolve errors and review meaningful warnings. Narrow, technically justified wai
 
 Use verible-verilog-format for handwritten SystemVerilog, with four-space indentation and a 100-column target as defined in section 3. Maintain common formatter options and .editorconfig settings (UTF-8, LF, final newline, no trailing whitespace). Provide a mutating format goal and a read-only format-check goal that fails on differences. Exclude third-party, vendor-generated and other generated code. Where formatting conflicts with legal native inference or required structure, preserve correctness and use narrowly scoped, justified exceptions. Do not build a custom formatter; engineers review naming and style rules not covered by formatting.
 
+The shared formatter flag file is `.verible-format`; both Make targets load it with
+`--flagfile`. Direct editor/tool invocations should load the same file. It sets
+four-space indentation and continuation indentation, a 100-column target, and
+`--failsafe_success=false` so parser/formatter failures are not reported as success.
+
+With Verible v0.0-4302-gc6b29d62, alignment `preserve` options do not preserve
+separate `timeunit`/`timeprecision` lines or enforce one task/function formal
+argument per line. Use narrow native `// verilog_format: off` / `on` regions with
+an explanatory comment around these declarations or the subroutine header only;
+keep the body formatted. Current exceptions cover four testbench time declarations
+and two task headers. Module parameters and ports remain formatted normally.
+These exceptions preserve manually written layout, not automatic enforcement for
+new code. Do not add a custom postprocessor. Revisit the exceptions when the
+formatter supports the required layout. See the
+[Verible formatting controls](https://github.com/chipsalliance/verible/blob/c6b29d62/verible/verilog/tools/formatter/README.md#disabling-formatting).
+
 ### 7.3 Manual interface and backend checks
 
 Public module names, parameter and localparam declarations, defaults, types, port names, directions, width expressions and declaration order must remain consistent across implementations. The primitive specification is authoritative. Engineers compare vendor declarations against the Generic implementation and specification, update all existing implementations and documentation together on interface changes, and compile the shared testbench against applicable backends.

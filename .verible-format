@@ -1,0 +1,4 @@
+--indentation_spaces=4
+--wrap_spaces=4
+--column_limit=100
+--failsafe_success=false
