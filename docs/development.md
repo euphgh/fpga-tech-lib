@@ -59,6 +59,8 @@ This is the intended layout, not a statement that these files already exist. Cre
 
 Keep architecture decisions in architecture.md, development rules here, verification methodology in [verification.md](verification.md), and functional contracts in the relevant primitive specification (e.g. memory.md). AGENTS.md shall serve as a concise entry point linking these normative documents, not duplicate them. The Agent workflow is described in section 7.6; the entry point and skills will be authored separately.
 
+Every public primitive shall provide a module-local README describing its public parameters, ports, timing/behavior, backend limitations and usage examples, with links to the normative specification and verification record. Add concise English comments to public parameters, derived widths and ports in each backend declaration; keep the declarations consistent.
+
 ## 2. Naming conventions (S04–S07, S09)
 
 | Object | Rule | Example |
