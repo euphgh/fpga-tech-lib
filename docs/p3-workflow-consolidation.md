@@ -1,6 +1,6 @@
 # P3 — Workflow Consolidation Specification
 
-Status: agreed development scope; implementation and tool compatibility experiments pending.
+Status: initial P3.1–P3.3 source changes submitted for local validation; compatibility experiments and full regression pending.
 Baseline: [P2 qualification record](ram-sp-xilinx-plan.md), 2026-12-01.
 
 ## 1. Retrospective and objectives
@@ -184,6 +184,14 @@ Partial implementation is allowed, but do not close P3 if a required acceptance 
 ## 11. Deferred scope
 
 Do not implement Xilinx INIT_FILE or depth-one support, new primitives, general parameter sweep engines, interface extraction/generation, automated backend/dependency isolation, hosted CI, formal/coverage infrastructure, full deployment qualification or a UVM-like framework during P3. Operation-negative selector migration is optional if existing organization remains clear. Expand beyond the reference module in P4 after P3 acceptance.
+
+## 12. Initial implementation handoff
+
+The first source changes cover module documentation and public interface comments, direct parameter-negative overrides, a module-local shared case inventory, explicit non-success for selected unsupported cases, and consistent Vivado executable selection. The synthesis flow reports separate synthesis/mapping outcomes and setup/hold slack; positive slack is deliberately NOT_ASSESSED until constraint completeness and aggregate timing are reviewed. This is an interim implementation, not complete P3.1 qualification.
+
+The local Agent shall first review the changes and execute shell syntax/selection checks, format/lint, parameter override tests in all applicable simulators and synthesis case verification. Confirm the five synthesis rejection cases, source path/version consistency and timing status for both positive and negative slack. Complete timing/constraint reporting and any remaining result/evidence classification requirements. Compare the new case inventory with P2; preserve all 115 simulation and 18 synthesis cases. No EDA execution is claimed for this handoff.
+
+P3.4 and P3.5 remain experiment-first work. In particular, do not replace the existing qualified static rejection mechanism or implement nonfatal EXPECT semantics before testing native tool behavior. P3.6 migration and P3.7 skill refinement follow those experiments and implementation. The existing DUT functional logic and public signatures remain unchanged.
 
 ## References
 
