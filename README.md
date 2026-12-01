@@ -27,7 +27,7 @@ For example, FTL memories guarantee valid synchronous read responses without exp
 | --- | --- | --- |
 | CDC | `ftl_cdc_sync` | Single-bit level synchronizer |
 | Reset | `ftl_rst_sync` | Asynchronous assertion, synchronous deassertion |
-| RAM | `ftl_ram_sp` | Single-port RAM |
+| RAM | [`ftl_ram_sp`](modules/ram_sp/README.md) | Single-port RAM |
 | RAM | `ftl_ram_sdp` | Simple dual-port RAM |
 | RAM | `ftl_ram_tdp` | True dual-port RAM |
 | ROM | `ftl_rom_sp` | Single-port ROM |
