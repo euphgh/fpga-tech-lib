@@ -1,38 +1,31 @@
-// Parameter and initialization diagnostics; one selected case per process.
+// Direct parameter forwarding for isolated configuration rejection tests.
+// Case definitions own invalid values and expected diagnostics.
 
 module ftl_ram_sp_param_negative_tb #(
-    parameter int unsigned TEST_CASE = 0
+    parameter int unsigned DATA_WIDTH = 8,
+    parameter int unsigned DEPTH = 2,
+    parameter int unsigned WRITE_GRANULARITY = DATA_WIDTH,
+    parameter int unsigned READ_LATENCY = 1,
+    parameter int unsigned INIT_KIND = 0,
+    parameter int unsigned RESOURCE_KIND = 0,
+    parameter bit HAS_INIT_FILE = 0
 );
     // verilog_format: off  // Keep time declarations on separate lines.
     timeunit 1ns;
     timeprecision 1ps;
     // verilog_format: on
 
-    localparam int unsigned DATA_WIDTH = (TEST_CASE == 1) ? 0 : ((TEST_CASE == 17) ? 4609 :
-        ((TEST_CASE == 18) ? 4096 : 8));
-    localparam int unsigned DEPTH = (TEST_CASE == 2) ? 0 : ((TEST_CASE == 15) ? 1 :
-        ((TEST_CASE == 18) ? 65536 : ((TEST_CASE == 19) ? 2097152 : 2)));
-    localparam int unsigned WRITE_GRANULARITY =
-        (TEST_CASE == 3) ? 3 : ((TEST_CASE == 4) ? 0 : ((TEST_CASE == 16) ? 4 : DATA_WIDTH));
-    localparam int unsigned READ_LATENCY = (TEST_CASE == 5) ? 3 : 1;
-    localparam ftl_mem_pkg::mem_init_mode_e INIT_MODE =
-        (TEST_CASE == 6 || ((TEST_CASE >= 9 && TEST_CASE <= 14) || TEST_CASE == 20)) ?
-            ftl_mem_pkg::INIT_FILE :
-        ((TEST_CASE == 8) ? ftl_mem_pkg::mem_init_mode_e'(99) : ftl_mem_pkg::INIT_NONE);
-    localparam string INIT_FILE =
-        (TEST_CASE == 7 || ((TEST_CASE >= 9 && TEST_CASE <= 14) || TEST_CASE == 20)) ?
-            "negative.hex" : "";
-    localparam ftl_mem_pkg::mem_resource_e RESOURCE =
-        (TEST_CASE == 0) ? ftl_mem_pkg::mem_resource_e'(99) : ftl_mem_pkg::MEM_AUTO;
+    // Numeric override avoids simulator-specific string argument quoting.
+    localparam string INIT_FILE = HAS_INIT_FILE ? "negative.hex" : "";
 
     ftl_ram_sp #(
         .DATA_WIDTH(DATA_WIDTH),
         .DEPTH(DEPTH),
         .WRITE_GRANULARITY(WRITE_GRANULARITY),
         .READ_LATENCY(READ_LATENCY),
-        .INIT_MODE(INIT_MODE),
+        .INIT_MODE(ftl_mem_pkg::mem_init_mode_e'(INIT_KIND)),
         .INIT_FILE(INIT_FILE),
-        .RESOURCE(RESOURCE)
+        .RESOURCE(ftl_mem_pkg::mem_resource_e'(RESOURCE_KIND))
     ) u_dut (
         .clk(1'b0),
         .en(1'b0),
