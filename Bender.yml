@@ -5,6 +5,11 @@ sources:
   - common/design/ftl_mem_pkg.sv
   - modules/ram_sp/design/generic/ftl_ram_sp.sv
 
+  - target: ftl_xilinx
+    override_files: true
+    files:
+      - modules/ram_sp/design/xilinx/ftl_ram_sp.sv
+
   - target: ftl_test_ram_sp
     files:
       - modules/ram_sp/tests/normal/ftl_ram_sp_tb.sv
@@ -20,3 +25,7 @@ sources:
   - target: ftl_test_ram_sp_op_negative
     files:
       - modules/ram_sp/tests/negative/ftl_ram_sp_op_negative_tb.sv
+
+  - target: ftl_synth_ram_sp
+    files:
+      - modules/ram_sp/tests/synthesis/xilinx/ftl_ram_sp_synth_top.sv

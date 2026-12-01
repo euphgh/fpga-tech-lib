@@ -6,7 +6,7 @@ It isolates technology-specific hardware resources and physical implementation d
 
 ## Project status
 
-FTL is in the specification and initial development stage. The architecture, memory contracts, development conventions and verification methodology are documented. The first Generic implementation of ftl_ram_sp, shared memory package, local Make/Bender flow and initial testbenches are available for local validation. The initial Generic single-port RAM matrix has passed local VCS/Verilator simulation and Slang lint; formatting checks also pass with the shared configuration and documented local layout exceptions. See [local validation results](#local-validation-results-2026-11-30) for the tested scope and environment limitations. No synthesis or platform qualification has been established; this is not a usable release. Xilinx implementation remains pending.
+FTL is in initial development. The Generic `ftl_ram_sp` reference and the first Xilinx XPM backend are implemented. The initial Generic validation is recorded below; P2 adds shared VCS/XSim verification and Vivado synthesis qualification for an explicit NONE/ZERO initialization scope on `xcku040-ffva1156-2-e`. See [P2 results](#p2-xilinx-validation-2026-12-01) and the [P2 plan and risk register](docs/ram-sp-xilinx-plan.md). INIT_FILE and depth-one configurations are explicitly unsupported by the Xilinx backend. Other primitives and FPGA deployment qualification remain pending; this is not a general-purpose qualified release.
 
 The project, GitHub repository and Bender package are named `ftl`.
 
@@ -52,9 +52,9 @@ Bender source selection
 Generic baseline + optional platform replacements
 ```
 
-The default backend is Generic. The intended explicit targets are `ftl_generic` and `ftl_xilinx`, with additional platform targets introduced as needed. Select at most one backend target; independent test and EDA-tool targets may be combined with it. Unsupported configurations must not trigger dynamic fallback. Generic simulation support does not automatically establish FPGA deployment support.
+The default backend is Generic. The explicit targets are `ftl_generic` and `ftl_xilinx`, with additional platform targets introduced as needed. Select at most one backend target; independent test and EDA-tool targets may be combined with it. Unsupported configurations must not trigger dynamic fallback. Generic simulation support does not automatically establish FPGA deployment support.
 
-The initial Bender manifest selects the Generic single-port RAM. Explicit Xilinx selection is not implemented or supported yet. A consumer will eventually select the backend without changing its primitive instantiations. See [architecture](docs/architecture.md) for the source-selection contract and limitations of basename overrides.
+The Bender manifest selects the Generic single-port RAM by default. `ftl_xilinx` replaces it with the XPM implementation, preserving the public interface. Source replacement has been checked with Bender 0.32.1. See [architecture](docs/architecture.md) for the source-selection contract and limitations of basename overrides.
 
 ## Repository organization
 
@@ -160,7 +160,62 @@ be retained separately when transferring validation evidence.
 
 This result covers only the explicit cases in the [test plan](modules/ram_sp/tests/README.md).
 Normal cases use `MEM_AUTO`. No synthesis, physical resource mapping, timing,
-implementation or board qualification was performed; the Xilinx backend remains pending.
+implementation or board qualification was performed in that initial Generic run; Xilinx P2 results follow below.
+
+### P2 Xilinx validation (2026-12-01)
+
+| Check | Actual result |
+| --- | --- |
+| Xilinx normal tests | VCS 13/13; XSim 13/13 passed |
+| Xilinx negative tests | VCS 19/19; XSim 19/19 passed |
+| Generic regression | VCS 7 normal + 2 X + 19 negative; Verilator 7 normal + 16 negative passed |
+| Slang and formatting | Design/normal-test lint passed for both backends, zero warnings; format-check passed |
+| Vivado synthesis | 13 legal configurations passed; 5 static rejection cases passed; resource/timing reports reviewed |
+
+The simulation total is 115 applicable runs. Original Xilinx `min_depth` and
+`init_file` cases are classified as unsupported and verified by rejection tests;
+they are not counted as normal passes. Mixed-mask tests now give 151 valid read
+comparisons per Generic simulator and 6422 per Xilinx simulator. Generic RTL and
+the public interface remain unchanged.
+
+Tools: Vivado/XSim 2024.2 build 5239630, VCS W-2024.09-SP1_Full64,
+Verilator 5.054, Bender 0.32.1, Slang 11.0.0+7ddf4059f and
+Verible v0.0-4302-gc6b29d62. VCS/Slang/XSim consume the installed XPM sources;
+Vivado uses its native XPM library. Select matching tools on PATH and optionally
+set `XILINX_VIVADO` to their installation root.
+
+```sh
+make lint BACKEND=xilinx
+make lint-test BACKEND=xilinx
+make test BACKEND=xilinx SIM=vcs
+make test BACKEND=xilinx SIM=xsim
+make test-negative BACKEND=xilinx SIM=vcs
+make test-negative BACKEND=xilinx SIM=xsim
+make synth BACKEND=xilinx PART=xcku040-ffva1156-2-e CASE=all CLOCK_PERIOD=10
+```
+
+The wrapper accepts widths 1–4608, depths 2–2^20, at most 150994944 storage bits,
+full-word/8-bit/9-bit lanes that divide the width, read latency 1/2, AUTO/BLOCK/
+DISTRIBUTED and INIT_NONE/INIT_ZERO. This envelope is not exhaustive qualification:
+only the explicit combinations in the [module test plan](modules/ram_sp/tests/README.md)
+are tested. Unsupported static parameters are rejected before native elaboration;
+Vivado synthesis rejection is also exercised. INIT_NONE permits native zero contents.
+INIT_FILE remains rejected: a native short-file experiment continued with missing
+words read as X, demonstrating that direct XPM loading does not enforce FTL's file contract.
+
+On the stated UltraScale part, explicit BLOCK cases use BRAM, including native
+latency-2 output registers; explicit DISTRIBUTED cases use LUTRAM with documented
+synchronous-register overhead. The 10 ns OOC runs have WNS 6.583–7.376 ns,
+TNS/THS zero, and no missing clocks, unconstrained endpoints, black boxes or critical
+warnings. These are post-synthesis estimates, not routed timing or Fmax claims.
+VCS host-kernel, XSim compiler-environment and Vivado OOC clock-location warnings
+remain documented. No place-and-route or board qualification was executed.
+
+Per-case evidence is under `build/test/ram_sp/` and
+`build/synth/ram_sp/xilinx/xcku040-ffva1156-2-e/`; source selections, experiment logs,
+result inventories and source hashes are under `build/p2/`. These ignored artifacts
+must be retained separately. The P2 plan contains the full mapping, resource table,
+warning review, risk resolutions and remaining work.
 
 ## Documentation
 
@@ -176,6 +231,6 @@ The documentation is intended for engineers and automated development agents ali
 
 ## Development direction
 
-The initial Generic validation is sufficient to begin P2. Follow the [P2 Xilinx development plan](docs/ram-sp-xilinx-plan.md) for native implementation, Bender integration, shared VCS/XSim tests, synthesis qualification and risk resolution. The plan does not establish Xilinx support before actual verification. After P2, use the proven workflow to refine the development skills and expand the remaining primitives.
+The P2 implementation and local qualification establish a tested NONE/ZERO initialization scope. Remaining work includes validated INIT_FILE ingestion, additional device/configuration qualification and physical deployment checks. Use the [P2 risk register](docs/ram-sp-xilinx-plan.md) and actual flow evidence when expanding support or refining the development skills.
 
 FTL draws inspiration from [PULP tech_cells_generic](https://github.com/pulp-platform/tech_cells_generic), [OpenTitan hardware primitives](https://opentitan.org/book/hw/ip/prim/index.html) and native FPGA primitive libraries, while retaining its own public contracts and scope.

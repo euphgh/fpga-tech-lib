@@ -7,12 +7,17 @@ cd "$root"
 
 backend=${1:?backend required}
 kind=${2:?lint kind required}
-[[ "$backend" == generic ]] || { echo "Unsupported initial backend: $backend" >&2; exit 2; }
+[[ "$backend" == generic || "$backend" == xilinx ]] || { echo "Unsupported backend: $backend" >&2; exit 2; }
 
-targets=(-t ftl_generic)
+targets=(-t "ftl_$backend")
+xpm_sources=()
+if [[ "$backend" == xilinx ]]; then
+    source "$root/scripts/xilinx_env.sh"
+fi
+top=ftl_ram_sp
 case "$kind" in
     design) ;;
-    normal) targets+=(-t ftl_test_ram_sp) ;;
+    normal) top=ftl_ram_sp_tb; targets+=(-t ftl_test_ram_sp) ;;
     *) echo "Unknown lint kind: $kind" >&2; exit 2 ;;
 esac
 
@@ -25,5 +30,5 @@ slang --version | tee "$work/slang.version"
 bender script flist "${targets[@]}" > "$work/sources.f"
 (
     cd "$work"
-    slang --lint-only --timescale 1ns/1ps -f sources.f
+    slang --lint-only --timescale 1ns/1ps --top "${top}" "${xpm_sources[@]}" -f sources.f
 ) 2>&1 | tee "$work/lint.log"

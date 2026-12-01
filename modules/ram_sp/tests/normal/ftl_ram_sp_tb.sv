@@ -6,7 +6,8 @@ module ftl_ram_sp_tb #(
     parameter int unsigned DEPTH = 32,
     parameter int unsigned WRITE_GRANULARITY = DATA_WIDTH,
     parameter int unsigned READ_LATENCY = 1,
-    parameter int unsigned INIT_KIND = 0
+    parameter int unsigned INIT_KIND = 0,
+    parameter int unsigned RESOURCE_KIND = 0
 );
     // verilog_format: off  // Keep time declarations on separate lines.
     timeunit 1ns;
@@ -38,7 +39,7 @@ module ftl_ram_sp_tb #(
         .READ_LATENCY(READ_LATENCY),
         .INIT_MODE(INIT_MODE),
         .INIT_FILE(INIT_FILE),
-        .RESOURCE(ftl_mem_pkg::MEM_AUTO)
+        .RESOURCE(ftl_mem_pkg::mem_resource_e'(RESOURCE_KIND))
     ) u_dut (
         .clk(clk),
         .en(en),
@@ -147,6 +148,15 @@ module ftl_ram_sp_tb #(
         for (int unsigned lane = 0; lane < WE_WIDTH; lane++) begin
             step(1, WE_WIDTH'(1) << lane, ADDR_WIDTH'(DEPTH - 1), '1);
             step(1, '0, ADDR_WIDTH'(DEPTH - 1), '0);
+        end
+
+        // Alternate lane masks with opposite data to reveal disabled-lane corruption.
+        if (WE_WIDTH > 1) begin
+            step(1, '1, '0, '0);
+            step(1, WE_WIDTH'('h55555555), '0, '1);
+            step(1, '0, '0, '0);
+            step(1, WE_WIDTH'('haaaaaaaa), '0, DATA_WIDTH'('h12345678));
+            step(1, '0, '0, '0);
         end
 
         // Flush a possible final pending response.
