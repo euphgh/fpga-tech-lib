@@ -27,6 +27,11 @@ work="$root/build/lint/$backend/$kind"
 mkdir -p "$work"
 bender --version | tee "$work/bender.version"
 slang --version | tee "$work/slang.version"
+if [[ "$backend" == xilinx ]]; then
+    printf '%s\n' "$XILINX_VIVADO" > "$work/vivado.root"
+    "$XILINX_VIVADO/bin/vivado" -version > "$work/vivado.version"
+    sha256sum "${xpm_sources[@]}" > "$work/vendor-sources.sha256"
+fi
 bender script flist "${targets[@]}" > "$work/sources.f"
 (
     cd "$work"
