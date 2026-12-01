@@ -4,24 +4,41 @@
 // This model is simulation-only until separately qualified for synthesis.
 // See docs/memory.md for the public contract.
 
+// Usage and backend limitations: modules/ram_sp/README.md.
+
 module ftl_ram_sp #(
+    // Bits per stored word.
     parameter int unsigned DATA_WIDTH = 32,
+    // Number of addressable words.
     parameter int unsigned DEPTH = 1024,
+    // Bits per independently enabled write lane; positive divisor of DATA_WIDTH.
     parameter int unsigned WRITE_GRANULARITY = DATA_WIDTH,
+    // Synchronous read latency in cycles (1 or 2).
     parameter int unsigned READ_LATENCY = 1,
+    // Initial contents policy.
     parameter ftl_mem_pkg::mem_init_mode_e INIT_MODE = ftl_mem_pkg::INIT_NONE,
+    // Initialization file path; nonempty only in file mode.
     parameter string INIT_FILE = "",
+    // Requested physical storage category; see module README for support.
     parameter ftl_mem_pkg::mem_resource_e RESOURCE = ftl_mem_pkg::MEM_AUTO,
 
+    // Derived word-address width, guarded for invalid dimensions.
     localparam int unsigned ADDR_WIDTH = (DEPTH > 1) ? $clog2(DEPTH) : 1,
+    // Derived write-enable lane count, guarded for invalid dimensions.
     localparam int unsigned WE_WIDTH = (WRITE_GRANULARITY > 0 && DATA_WIDTH >= WRITE_GRANULARITY)
         ? DATA_WIDTH / WRITE_GRANULARITY : 1
 ) (
+    // Rising-edge operation clock.
     input logic clk,
+    // Operation enable; zero means idle.
     input logic en,
+    // Write-lane enables; all zero with en asserted requests a read.
     input logic [WE_WIDTH-1:0] we,
+    // Word address; must be in range for active operations.
     input logic [ADDR_WIDTH-1:0] addr,
+    // Write data; disabled lanes are ignored.
     input logic [((DATA_WIDTH > 0) ? DATA_WIDTH : 1)-1:0] wdata,
+    // Read response; caller tracks validity according to READ_LATENCY.
     output logic [((DATA_WIDTH > 0) ? DATA_WIDTH : 1)-1:0] rdata
 );
     import ftl_mem_pkg::INIT_NONE;
