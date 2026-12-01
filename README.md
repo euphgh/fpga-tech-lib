@@ -226,11 +226,12 @@ warning review, risk resolutions and remaining work.
 | [Verification and qualification](docs/verification.md) | Simulation tools, test organization, negative tests and hardware acceptance |
 | [Memory specification](docs/memory.md) | Public RAM/ROM interfaces, timing, initialization, resource selection and collision contracts |
 | [P2 Xilinx development plan](docs/ram-sp-xilinx-plan.md) | Single-port RAM vendor implementation, integration, verification, qualification and risk register |
+| [P3 workflow consolidation specification](docs/p3-workflow-consolidation.md) | Workflow correctness, module documentation, common checks/test utilities, refactoring and skill refinement |
 
 The documentation is intended for engineers and automated development agents alike. Agent-specific execution procedures are maintained separately in AGENTS.md and .agents/skills/ rather than embedded in the technical specifications.
 
 ## Development direction
 
-The P2 implementation and local qualification establish a tested NONE/ZERO initialization scope. Remaining work includes validated INIT_FILE ingestion, additional device/configuration qualification and physical deployment checks. Use the [P2 risk register](docs/ram-sp-xilinx-plan.md) and actual flow evidence when expanding support or refining the development skills.
+The P2 implementation and local qualification establish a tested NONE/ZERO initialization scope. Remaining work includes validated INIT_FILE ingestion, additional device/configuration qualification and physical deployment checks. The next milestone is [P3 Workflow Consolidation](docs/p3-workflow-consolidation.md): consolidate the proven reference workflow, qualify common design/test checks (including native simulator severity behavior), improve module documentation and case organization, resolve workflow correctness issues, and rerun the P2 baseline before refining Agent skills. P3 does not expand the native memory support envelope. Use the [P2 risk register](docs/ram-sp-xilinx-plan.md) and actual flow evidence as the regression baseline.
 
 FTL draws inspiration from [PULP tech_cells_generic](https://github.com/pulp-platform/tech_cells_generic), [OpenTitan hardware primitives](https://opentitan.org/book/hw/ip/prim/index.html) and native FPGA primitive libraries, while retaining its own public contracts and scope.
