@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run explicit ram_sp cases with independent build directories.
+# Execute module-owned cases with independent build directories.
 # Generic and Xilinx use the same contract-driven normal testbench.
 set -euo pipefail
 ulimit -c 0
@@ -18,16 +18,25 @@ case "$backend/$sim" in
     *) echo "Unsupported backend/simulator: $backend/$sim" >&2; exit 2 ;;
 esac
 xpm_sources=()
-if [[ "$backend" == xilinx ]]; then
-    source "$root/scripts/xilinx_env.sh"
-fi
-if [[ "$sim" == xsim ]]; then
-    command -v xvlog >/dev/null
-    command -v xelab >/dev/null
-fi
-command -v bender >/dev/null
-command -v "$sim" >/dev/null
-command -v timeout >/dev/null
+source "$root/modules/$module/tests/cases.sh"
+
+prepare_tools() {
+    if [[ "$backend" == xilinx ]]; then
+        source "$root/scripts/xilinx_env.sh"
+    fi
+    command -v bender >/dev/null
+    command -v timeout >/dev/null
+    if [[ "$sim" == xsim ]]; then
+        for tool in xvlog xelab xsim; do
+            [[ -x "$XILINX_VIVADO/bin/$tool" ]] || {
+                echo "INFRA_ERROR: missing $XILINX_VIVADO/bin/$tool" >&2
+                exit 2
+            }
+        done
+    else
+        command -v "$sim" >/dev/null
+    fi
+}
 
 run_case() {
     local name=$1 top=$2 target=$3 expected=$4
@@ -63,19 +72,13 @@ run_case() {
         if [[ "$backend" == xilinx ]]; then
             printf '%s\n' "${xpm_sources[@]}" > vendor-sources.f
             sha256sum "${xpm_sources[@]}" > vendor-sources.sha256
+            printf '%s\n' "$XILINX_VIVADO" > vivado.root
+            if [[ "$sim" == xsim ]]; then
+                printf '%s\n' "$XILINX_VIVADO/bin/"{vivado,xvlog,xelab,xsim} > simulator.paths
+            fi
         fi
 
-        # Small deterministic fixtures; no separate parameter sweep tool.
-        case "$name" in
-            init_file)
-                for ((i=0; i<8; i++)); do printf '%02x\n' "$i"; done > init.hex
-                ;;
-            init_short) printf '00\n' > negative.hex ;;
-            init_long) printf '00 01 02\n' > negative.hex ;;
-            init_digit) printf '00 xx\n' > negative.hex ;;
-            init_overflow) printf '00 100\n' > negative.hex ;;
-            init_directive) printf '@0 00 01\n' > negative.hex ;;
-        esac
+        ram_sp_fixture "$name"
 
         for parameter in "$@"; do
             if [[ "$sim" == vcs ]]; then
@@ -96,7 +99,7 @@ run_case() {
               while IFS= read -r source; do
                   [[ -z "$source" ]] || printf 'sv work "%s"\n' "$source"
               done < sources.f; } > sources.prj
-            cmd=(xvlog --sv --prj sources.prj)
+            cmd=("$XILINX_VIVADO/bin/xvlog" --sv --prj sources.prj)
         else
             cmd=(verilator --binary --timing --assert --timescale 1ns/1ps
                 --top-module "$top" -f sources.f "${args[@]}" --Mdir obj_dir -o simv)
@@ -110,13 +113,13 @@ run_case() {
         fi
 
         if [[ "$sim" == xsim ]]; then
-            elaborate=(xelab "work.$top" --timescale 1ns/1ps "${args[@]}" -s sim_snapshot)
+            elaborate=("$XILINX_VIVADO/bin/xelab" "work.$top" --timescale 1ns/1ps "${args[@]}" -s sim_snapshot)
             printf '%q ' "${elaborate[@]}" > elaborate.command
             if ! "${elaborate[@]}" > elaborate.log 2>&1; then
                 echo "FAIL: elaboration ($name); see $work/elaborate.log" >&2
                 exit 1
             fi
-            executable=(xsim sim_snapshot -R)
+            executable=("$XILINX_VIVADO/bin/xsim" sim_snapshot -R)
         elif [[ "$sim" == vcs ]]; then
             executable=(./simv)
         else
@@ -166,100 +169,93 @@ run_case() {
 }
 
 matched=0
-dispatch() {
-    local name=$1
-    if [[ "$selected" == all || "$selected" == "$name" ]]; then
-        matched=1
-        run_case "$@"
+executed=0
+
+selected_case() {
+    [[ "$selected" == all || "$selected" == "$1" ]]
+}
+
+skip_case() {
+    local name=$1 status=$2 reason=$3
+    matched=1
+    printf '%s: %s (%s)\n' "$status" "$name" "$reason"
+    if [[ "$selected" != all ]]; then
+        # An explicitly requested case that never ran is not a successful test.
+        exit 2
     fi
 }
 
-normal() {
-    dispatch "$1" ftl_ram_sp_tb ftl_test_ram_sp pass "${@:2}"
-}
-xprop() {
-    dispatch "$1" ftl_ram_sp_xprop_tb ftl_test_ram_sp_xprop pass "${@:2}"
-}
-param_negative() {
-    dispatch "$1" ftl_ram_sp_param_negative_tb ftl_test_ram_sp_param_negative "$2" "TEST_CASE=$3"
-}
-op_negative() {
-    dispatch "$1" ftl_ram_sp_op_negative_tb ftl_test_ram_sp_op_negative "$2" "TEST_CASE=$3"
+dispatch() {
+    matched=1
+    if (( executed == 0 )); then
+        prepare_tools
+    fi
+    run_case "$@"
+    executed=$((executed + 1))
 }
 
 case "$kind" in
     normal)
-        normal baseline
-        if [[ "$backend" == generic ]]; then
-            normal min_depth DATA_WIDTH=8 DEPTH=1 WRITE_GRANULARITY=8
-        elif [[ "$selected" == all || "$selected" == min_depth ]]; then
-            matched=1
-            echo "UNSUPPORTED: min_depth (XPM requires depth >= 2; see unsupported_depth negative)"
-        fi
-        normal non_power_of_two DEPTH=17
-        normal byte_write DEPTH=16 WRITE_GRANULARITY=8
-        normal latency_2 DATA_WIDTH=64 DEPTH=17 WRITE_GRANULARITY=8 READ_LATENCY=2
-        normal init_zero DATA_WIDTH=16 DEPTH=5 INIT_KIND=1 READ_LATENCY=2
-        if [[ "$backend" == generic ]]; then
-            normal init_file DATA_WIDTH=8 DEPTH=8 INIT_KIND=2
-        elif [[ "$selected" == all || "$selected" == init_file ]]; then
-            matched=1
-            echo "UNSUPPORTED: init_file (portable ingestion unqualified; see unsupported_init_file negative)"
-        fi
-        if [[ "$backend" == xilinx ]]; then
-            normal block_word DEPTH=1024 RESOURCE_KIND=1
-            normal block_byte DEPTH=1024 WRITE_GRANULARITY=8 RESOURCE_KIND=1
-            normal block_latency2 DATA_WIDTH=64 DEPTH=1024 WRITE_GRANULARITY=8 READ_LATENCY=2 RESOURCE_KIND=1
-            normal distributed_word RESOURCE_KIND=2
-            normal distributed_latency2 READ_LATENCY=2 RESOURCE_KIND=2
-            normal block_zero DEPTH=1024 INIT_KIND=1 READ_LATENCY=2 RESOURCE_KIND=1
-            normal distributed_byte WRITE_GRANULARITY=8 READ_LATENCY=2 RESOURCE_KIND=2
-            normal block_nine DATA_WIDTH=36 DEPTH=1024 WRITE_GRANULARITY=9 READ_LATENCY=2 RESOURCE_KIND=1
-        fi
+        for row in "${ram_sp_normal_cases[@]}"; do
+            read -r name scope width depth lane latency resource init <<< "$row"
+            selected_case "$name" || continue
+            if [[ "$scope" != both && "$scope" != "$backend" ]]; then
+                reason="case belongs to $scope backend"
+                case "$name" in
+                    min_depth) reason="XPM requires depth >= 2" ;;
+                    init_file) reason="portable Xilinx file ingestion is unqualified" ;;
+                esac
+                skip_case "$name" UNSUPPORTED "$reason"
+                continue
+            fi
+            dispatch "$name" ftl_ram_sp_tb ftl_test_ram_sp pass \
+                "DATA_WIDTH=$width" "DEPTH=$depth" "WRITE_GRANULARITY=$lane" \
+                "READ_LATENCY=$latency" "RESOURCE_KIND=$resource" "INIT_KIND=$init"
+        done
         ;;
     xprop)
-        [[ "$sim" == vcs && "$backend" == generic ]] || { echo "X tests require Generic four-state VCS" >&2; exit 2; }
-        xprop latency_1 READ_LATENCY=1
-        xprop latency_2 READ_LATENCY=2
+        if [[ "$sim/$backend" != vcs/generic ]]; then
+            echo "NOT_APPLICABLE: X diagnostics require Generic four-state VCS" >&2
+            exit 2
+        fi
+        for latency in 1 2; do
+            name="latency_$latency"
+            selected_case "$name" || continue
+            dispatch "$name" ftl_ram_sp_xprop_tb ftl_test_ram_sp_xprop pass \
+                "READ_LATENCY=$latency"
+        done
         ;;
     negative)
-        param_negative invalid_resource FTL_RAM_SP_INVALID_RESOURCE 0
-        param_negative invalid_width FTL_RAM_SP_INVALID_WIDTH 1
-        param_negative invalid_depth FTL_RAM_SP_INVALID_DEPTH 2
-        param_negative invalid_granularity FTL_RAM_SP_INVALID_GRANULARITY 3
-        param_negative zero_granularity FTL_RAM_SP_INVALID_GRANULARITY 4
-        param_negative invalid_latency FTL_RAM_SP_INVALID_LATENCY 5
-        param_negative missing_init_name FTL_RAM_SP_INVALID_INIT_FILE 6
-        param_negative unexpected_init_name FTL_RAM_SP_INVALID_INIT_FILE 7
-        param_negative invalid_init_mode FTL_RAM_SP_INVALID_INIT_MODE 8
-        if [[ "$backend" == generic ]]; then
-            param_negative init_missing FTL_RAM_SP_INIT_OPEN 9
-            param_negative init_short FTL_RAM_SP_INIT_COUNT 10
-            param_negative init_long FTL_RAM_SP_INIT_COUNT 11
-            param_negative init_digit FTL_RAM_SP_INIT_DIGIT 12
-            param_negative init_overflow FTL_RAM_SP_INIT_WIDTH 13
-            param_negative init_directive FTL_RAM_SP_INIT_DIGIT 14
-        else
-            param_negative unsupported_depth FTL_RAM_SP_XILINX_DEPTH 15
-            param_negative unsupported_lane FTL_RAM_SP_XILINX_LANE 16
-            param_negative unsupported_width FTL_RAM_SP_XILINX_SIZE 17
-            param_negative unsupported_size FTL_RAM_SP_XILINX_SIZE 18
-            param_negative unsupported_address_width FTL_RAM_SP_XILINX_SIZE 19
-            param_negative unsupported_init_file FTL_RAM_SP_XILINX_INIT_FILE 20
-        fi
-        op_negative invalid_address FTL_RAM_SP_INVALID_ADDR 0
-        if [[ "$sim" != verilator ]]; then
-            op_negative unknown_en FTL_RAM_SP_UNKNOWN_CONTROL 1
-            op_negative unknown_we FTL_RAM_SP_UNKNOWN_CONTROL 2
-            op_negative unknown_addr FTL_RAM_SP_UNKNOWN_CONTROL 3
-        elif [[ "$selected" == all ]]; then
-            echo "NOT APPLICABLE: unknown_en, unknown_we, unknown_addr (two-state simulation)"
-        fi
+        for row in "${ram_sp_param_cases[@]}"; do
+            read -r name scope diagnostic synth width depth lane latency resource init file <<< "$row"
+            selected_case "$name" || continue
+            if [[ "$scope" != both && "$scope" != "$backend" ]]; then
+                if [[ "$selected" != all ]]; then
+                    skip_case "$name" NOT_APPLICABLE "case belongs to $scope backend"
+                fi
+                continue
+            fi
+            dispatch "$name" ftl_ram_sp_param_negative_tb ftl_test_ram_sp_param_negative \
+                "$diagnostic" "DATA_WIDTH=$width" "DEPTH=$depth" "WRITE_GRANULARITY=$lane" \
+                "READ_LATENCY=$latency" "RESOURCE_KIND=$resource" "INIT_KIND=$init" \
+                "HAS_INIT_FILE=$file"
+        done
+        for row in "${ram_sp_op_cases[@]}"; do
+            read -r name diagnostic selector requirement <<< "$row"
+            selected_case "$name" || continue
+            if [[ "$requirement" == four_state && "$sim" == verilator ]]; then
+                skip_case "$name" NOT_APPLICABLE "requires four-state simulation"
+                continue
+            fi
+            dispatch "$name" ftl_ram_sp_op_negative_tb ftl_test_ram_sp_op_negative \
+                "$diagnostic" "TEST_CASE=$selector"
+        done
         ;;
     *) echo "Unknown test category: $kind" >&2; exit 2 ;;
 esac
 
-if (( matched == 0 )); then
-    echo "Unknown or inapplicable case: $selected" >&2
+if (( matched == 0 || executed == 0 )); then
+    echo "No tests executed for selection: $selected" >&2
     exit 2
 fi
+printf 'Executed %d case(s) successfully\n' "$executed"
