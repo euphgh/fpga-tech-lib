@@ -70,14 +70,18 @@ Generic. Xilinx instead checks `unsupported_init_file`; this does **not** valida
 file contents or missing-file handling. All other original negative cases apply
 to Xilinx, including unknown controls in both four-state simulators.
 
-| Xilinx-only case | TEST_CASE | Expected diagnostic |
-| --- | ---: | --- |
-| unsupported_depth | 15 | FTL_RAM_SP_XILINX_DEPTH |
-| unsupported_lane | 16 | FTL_RAM_SP_XILINX_LANE |
-| unsupported_width | 17 | FTL_RAM_SP_XILINX_SIZE |
-| unsupported_size | 18 | FTL_RAM_SP_XILINX_SIZE |
-| unsupported_address_width | 19 | FTL_RAM_SP_XILINX_SIZE |
-| unsupported_init_file | 20 | FTL_RAM_SP_XILINX_INIT_FILE |
+| Xilinx-only case | Expected diagnostic |
+| --- | --- |
+| unsupported_depth | FTL_RAM_SP_XILINX_DEPTH |
+| unsupported_lane | FTL_RAM_SP_XILINX_LANE |
+| unsupported_width | FTL_RAM_SP_XILINX_SIZE |
+| unsupported_size | FTL_RAM_SP_XILINX_SIZE |
+| unsupported_address_width | FTL_RAM_SP_XILINX_SIZE |
+| unsupported_init_file | FTL_RAM_SP_XILINX_INIT_FILE |
+
+## P3 case organization (implementation pending local regression)
+
+The explicit case inventory is in [cases.sh](cases.sh). Normal and synthesis runners use the same numeric geometry rows; parameter-negative cases directly override the testbench parameters instead of selecting nested TEST_CASE expressions. HAS_INIT_FILE selects the fixed negative.hex fixture name without simulator-specific string quoting. Operation negatives retain their existing selector. The P2 results below are historical; the refactored flows must be rerun before claiming P3 qualification.
 
 ## Local execution
 
