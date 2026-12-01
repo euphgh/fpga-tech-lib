@@ -8,51 +8,62 @@ part=${3:?PART is required}
 selected=${4:-block_word}
 period=${5:-10}
 [[ "$module/$backend" == ram_sp/xilinx ]] || { echo "Synthesis supports ram_sp/xilinx" >&2; exit 2; }
-command -v bender >/dev/null
-command -v vivado >/dev/null
+source "$root/modules/$module/tests/cases.sh"
 if [[ "$selected" == all ]]; then
-    for name in baseline non_power_of_two byte_write latency_2 init_zero block_word block_byte \
-        block_latency2 distributed_word distributed_latency2 block_zero distributed_byte block_nine \
-        invalid_depth unsupported_depth unsupported_lane unsupported_size unsupported_init_file; do
+    for row in "${ram_sp_normal_cases[@]}"; do
+        read -r name scope _ <<< "$row"
+        [[ "$scope" == both || "$scope" == xilinx ]] || continue
+        bash "$0" "$module" "$backend" "$part" "$name" "$period"
+    done
+    for row in "${ram_sp_param_cases[@]}"; do
+        read -r name scope diagnostic synth _ <<< "$row"
+        [[ "$scope" == both || "$scope" == xilinx ]] && [[ "$synth" == yes ]] || continue
         bash "$0" "$module" "$backend" "$part" "$name" "$period"
     done
     exit
 fi
-width=32 depth=32 lane=32 latency=1 resource=0 init=0 expected=pass
-case "$selected" in
-    baseline) ;;
-    non_power_of_two) depth=17 ;;
-    byte_write) depth=16 lane=8 ;;
-    latency_2) width=64 depth=17 lane=8 latency=2 ;;
-    init_zero) width=16 depth=5 lane=16 init=1 latency=2 ;;
-    block_word) depth=1024 resource=1 ;;
-    block_byte) depth=1024 lane=8 resource=1 ;;
-    block_latency2) width=64 depth=1024 lane=8 latency=2 resource=1 ;;
-    distributed_word) resource=2 ;;
-    distributed_latency2) latency=2 resource=2 ;;
-    block_zero) depth=1024 init=1 latency=2 resource=1 ;;
-    distributed_byte) lane=8 latency=2 resource=2 ;;
-    block_nine) width=36 depth=1024 lane=9 latency=2 resource=1 ;;
-    invalid_depth) depth=0 expected=FTL_RAM_SP_INVALID_DEPTH ;;
-    unsupported_depth) depth=1 expected=FTL_RAM_SP_XILINX_DEPTH ;;
-    unsupported_lane) lane=4 expected=FTL_RAM_SP_XILINX_LANE ;;
-    unsupported_size) width=4096 depth=65536 lane=4096 expected=FTL_RAM_SP_XILINX_SIZE ;;
-    unsupported_init_file) init=2 expected=FTL_RAM_SP_XILINX_INIT_FILE ;;
-    *) echo "Unknown synthesis case: $selected" >&2; exit 2 ;;
-esac
+matched=0
+expected=pass
+file=0
+for row in "${ram_sp_normal_cases[@]}"; do
+    read -r name scope width depth lane latency resource init <<< "$row"
+    [[ "$name" == "$selected" ]] || continue
+    [[ "$scope" == both || "$scope" == xilinx ]] || {
+        echo "UNSUPPORTED: $name for Xilinx synthesis" >&2; exit 2;
+    }
+    matched=1
+    break
+done
+if (( matched == 0 )); then
+    for row in "${ram_sp_param_cases[@]}"; do
+        read -r name scope expected synth width depth lane latency resource init file <<< "$row"
+        [[ "$name" == "$selected" ]] || continue
+        [[ "$scope" == both || "$scope" == xilinx ]] && [[ "$synth" == yes ]] || {
+            echo "NOT_APPLICABLE: $name has no Xilinx synthesis case" >&2; exit 2;
+        }
+        matched=1
+        break
+    done
+fi
+(( matched == 1 )) || { echo "Unknown synthesis case: $selected" >&2; exit 2; }
+source "$root/scripts/xilinx_env.sh"
+command -v bender >/dev/null
 work="$root/build/synth/ram_sp/xilinx/$part/$selected"
 mkdir -p "$work"
 cd "$root"
 bender script flist -t ftl_xilinx -t ftl_synth_ram_sp > "$work/sources.f"
 cd "$work"
-rm -f result.txt mapping.txt synthesized.dcp
+rm -f result.txt mapping.txt synthesized.dcp synthesized.v timing.rpt check_timing.rpt \
+    clocks.rpt exceptions.rpt utilization.rpt cells.txt console.log synthesis.log timing-status.txt
 bender --version > bender.version
-vivado -version > vivado.version
+"$XILINX_VIVADO/bin/vivado" -version > vivado.version
+printf '%s\n' "$XILINX_VIVADO/bin/vivado" > vivado.path
+sha256sum "${xpm_sources[@]}" > vendor-sources.sha256
 printf 'part=%s\ncase=%s\nperiod=%s\nwidth=%s\ndepth=%s\nlane=%s\nlatency=%s\nresource=%s\ninit=%s\nexpected=%s\n' \
     "$part" "$selected" "$period" "$width" "$depth" "$lane" "$latency" "$resource" "$init" "$expected" > config.txt
-cmd=(vivado -mode batch -nojournal -log synthesis.log
+cmd=("$XILINX_VIVADO/bin/vivado" -mode batch -nojournal -log synthesis.log
     -source "$root/modules/ram_sp/tests/synthesis/xilinx/synth.tcl"
-    -tclargs "$part" "$period" "$width" "$depth" "$lane" "$latency" "$resource" "$init")
+    -tclargs "$part" "$period" "$width" "$depth" "$lane" "$latency" "$resource" "$init" "$file")
 printf '%q ' "${cmd[@]}" > synth.command
 rc=0
 "${cmd[@]}" > console.log 2>&1 || rc=$?
@@ -65,4 +76,10 @@ else
         echo "FAIL expected synthesis rejection: $selected; see $work/console.log" >&2; exit 1
     fi
 fi
-printf 'PASS %s expected=%s rc=%s\n' "$selected" "$expected" "$rc" | tee result.txt
+if [[ "$expected" == pass ]]; then
+    printf 'PASS %s expected=%s rc=%s\n' "$selected" "$expected" "$rc" | tee result.txt
+    printf 'SYNTHESIS=PASS\nMAPPING=PASS (baseline checks; review netlist)\n' | tee -a result.txt
+    cat timing-status.txt | tee -a result.txt
+else
+    printf 'PASS %s expected=%s rc=%s (expected synthesis rejection)\n' "$selected" "$expected" "$rc" | tee result.txt
+fi
