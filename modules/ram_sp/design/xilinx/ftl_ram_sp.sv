@@ -46,35 +46,62 @@ module ftl_ram_sp #(
     localparam MEMORY_KIND = (RESOURCE == ftl_mem_pkg::MEM_BLOCK) ? "block" :
         ((RESOURCE == ftl_mem_pkg::MEM_DISTRIBUTED) ? "distributed" : "auto");
 
-    // Select one diagnostic before elaborating an XPM with invalid dimensions.
-    localparam string CONFIG_ERROR =
-        (DATA_WIDTH == 0) ? "[FTL_RAM_SP_INVALID_WIDTH] DATA_WIDTH must be positive" :
-        (DEPTH == 0) ? "[FTL_RAM_SP_INVALID_DEPTH] DEPTH must be positive" :
-        ((WRITE_GRANULARITY == 0) ||
-         (DATA_WIDTH % ((WRITE_GRANULARITY > 0) ? WRITE_GRANULARITY : 1) != 0)) ?
-            "[FTL_RAM_SP_INVALID_GRANULARITY] Invalid write lane geometry" :
-        ((READ_LATENCY != 1) && (READ_LATENCY != 2)) ?
-            "[FTL_RAM_SP_INVALID_LATENCY] READ_LATENCY must be 1 or 2" :
-        (!(INIT_MODE inside {ftl_mem_pkg::INIT_NONE, ftl_mem_pkg::INIT_ZERO,
-                            ftl_mem_pkg::INIT_FILE})) ?
-            "[FTL_RAM_SP_INVALID_INIT_MODE] Invalid initialization mode" :
-        ((INIT_MODE == ftl_mem_pkg::INIT_FILE) != (INIT_FILE != "")) ?
-            "[FTL_RAM_SP_INVALID_INIT_FILE] INIT_MODE and INIT_FILE disagree" :
-        (!(RESOURCE inside {ftl_mem_pkg::MEM_AUTO, ftl_mem_pkg::MEM_BLOCK,
-                           ftl_mem_pkg::MEM_DISTRIBUTED})) ?
-            "[FTL_RAM_SP_INVALID_RESOURCE] Invalid resource category" :
-        (INIT_MODE == ftl_mem_pkg::INIT_FILE) ?
-            "[FTL_RAM_SP_XILINX_INIT_FILE] File initialization is not qualified" :
-        (DEPTH < 2) ? "[FTL_RAM_SP_XILINX_DEPTH] XPM requires at least two words" :
-        ((DATA_WIDTH > 4608) || (ADDR_WIDTH > 20) || (MEMORY_BITS > 150994944)) ?
-            "[FTL_RAM_SP_XILINX_SIZE] Geometry exceeds XPM limits" :
-        ((WRITE_GRANULARITY != DATA_WIDTH) && (WRITE_GRANULARITY != 8) &&
-         (WRITE_GRANULARITY != 9)) ?
-            "[FTL_RAM_SP_XILINX_LANE] XPM requires word, 8-bit or 9-bit lanes" : "";
+    import ftl_mem_pkg::INIT_NONE;
+    import ftl_mem_pkg::INIT_ZERO;
+    import ftl_mem_pkg::MEM_AUTO;
+    import ftl_mem_pkg::MEM_BLOCK;
+    import ftl_mem_pkg::MEM_DISTRIBUTED;
 
-    `FTL_PARAM_CHECK(check_configuration, CONFIG_ERROR == "", CONFIG_ERROR)
+    // Reuse each legality predicate for both diagnostics and elaboration guards.
+    localparam bit VALID_WIDTH = DATA_WIDTH > 0;
+    localparam bit VALID_DEPTH = DEPTH > 0;
+    localparam bit VALID_GRANULARITY = (WRITE_GRANULARITY > 0)
+        && (DATA_WIDTH % ((WRITE_GRANULARITY > 0) ? WRITE_GRANULARITY : 1) == 0);
+    localparam bit VALID_LATENCY = (READ_LATENCY == 1) || (READ_LATENCY == 2);
+    localparam bit VALID_INIT_MODE =
+        INIT_MODE inside {INIT_NONE, INIT_ZERO, ftl_mem_pkg::INIT_FILE};
+    localparam bit VALID_INIT_FILE = (INIT_MODE == ftl_mem_pkg::INIT_FILE) == (INIT_FILE != "");
+    localparam bit VALID_RESOURCE = RESOURCE inside {MEM_AUTO, MEM_BLOCK, MEM_DISTRIBUTED};
 
-    if (CONFIG_ERROR != "") begin : gen_invalid
+    localparam bit VALID_PUBLIC_CONFIG = VALID_WIDTH && VALID_DEPTH && VALID_GRANULARITY
+        && VALID_LATENCY && VALID_INIT_MODE && VALID_INIT_FILE && VALID_RESOURCE;
+
+    `FTL_PARAM_CHECK(check_width, VALID_WIDTH,
+                     "[FTL_RAM_SP_INVALID_WIDTH] DATA_WIDTH must be positive")
+    `FTL_PARAM_CHECK(check_depth, VALID_DEPTH,
+                     "[FTL_RAM_SP_INVALID_DEPTH] DEPTH must be positive")
+    `FTL_PARAM_CHECK(check_granularity, VALID_GRANULARITY,
+                     "[FTL_RAM_SP_INVALID_GRANULARITY] Invalid write lane geometry")
+    `FTL_PARAM_CHECK(check_latency, VALID_LATENCY,
+                     "[FTL_RAM_SP_INVALID_LATENCY] READ_LATENCY must be 1 or 2")
+    `FTL_PARAM_CHECK(check_init_mode, VALID_INIT_MODE,
+                     "[FTL_RAM_SP_INVALID_INIT_MODE] Invalid initialization mode")
+    `FTL_PARAM_CHECK(check_init_file, VALID_INIT_FILE,
+                     "[FTL_RAM_SP_INVALID_INIT_FILE] INIT_MODE and INIT_FILE disagree")
+    `FTL_PARAM_CHECK(check_resource, VALID_RESOURCE,
+                     "[FTL_RAM_SP_INVALID_RESOURCE] Invalid resource category")
+
+    localparam bit VALID_XPM_INIT = INIT_MODE != ftl_mem_pkg::INIT_FILE;
+    localparam bit VALID_XPM_DEPTH = DEPTH >= 2;
+    localparam bit VALID_XPM_SIZE =
+        (DATA_WIDTH <= 4608) && (ADDR_WIDTH <= 20) && (MEMORY_BITS <= 150994944);
+    localparam bit VALID_XPM_LANE =
+        (WRITE_GRANULARITY == DATA_WIDTH) || (WRITE_GRANULARITY == 8) || (WRITE_GRANULARITY == 9);
+    localparam bit VALID_XPM_CONFIG = VALID_XPM_INIT && VALID_XPM_DEPTH
+        && VALID_XPM_SIZE && VALID_XPM_LANE;
+
+    // Report native capability failures only after the public configuration is legal.
+    `FTL_PARAM_CHECK(check_xpm_init, !VALID_PUBLIC_CONFIG || VALID_XPM_INIT,
+                     "[FTL_RAM_SP_XILINX_INIT_FILE] File initialization is not qualified")
+    `FTL_PARAM_CHECK(check_xpm_depth, !VALID_PUBLIC_CONFIG || VALID_XPM_DEPTH,
+                     "[FTL_RAM_SP_XILINX_DEPTH] XPM requires at least two words")
+    `FTL_PARAM_CHECK(check_xpm_size, !VALID_PUBLIC_CONFIG || VALID_XPM_SIZE,
+                     "[FTL_RAM_SP_XILINX_SIZE] Geometry exceeds XPM limits")
+    `FTL_PARAM_CHECK(check_xpm_lane, !VALID_PUBLIC_CONFIG || VALID_XPM_LANE,
+                     "[FTL_RAM_SP_XILINX_LANE] XPM requires word, 8-bit or 9-bit lanes")
+
+    // Do not elaborate the native macro for an invalid configuration.
+    if (!VALID_PUBLIC_CONFIG || !VALID_XPM_CONFIG) begin : gen_invalid
         assign rdata = 'x;
     end else begin : gen_memory
         logic address_in_range;
