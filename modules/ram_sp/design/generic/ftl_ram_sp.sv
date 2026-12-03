@@ -106,7 +106,7 @@ module ftl_ram_sp #(
             bit whitespace;
 
             fd = $fopen(INIT_FILE, "r");
-            `FTL_ASSERT_PROC_REQUIRED(check_file_open, fd != 0,
+            `FTL_PROC_CHECK(check_file_open, fd != 0,
                 $sformatf("[FTL_RAM_SP_INIT_OPEN] Cannot open %s", INIT_FILE))
             count = 0;
             word_value = '0;
@@ -116,7 +116,7 @@ module ftl_ram_sp #(
                 whitespace = ch inside {9, 10, 11, 12, 13, 32};
                 if (whitespace) begin
                     if (in_word) begin
-                        `FTL_ASSERT_PROC_REQUIRED(check_word_count, count < DEPTH,
+                        `FTL_PROC_CHECK(check_word_count, count < DEPTH,
                             $sformatf("[FTL_RAM_SP_INIT_COUNT] Too many words in %s", INIT_FILE))
                         mem[count] = word_value;
                         count = count + 1;
@@ -131,12 +131,12 @@ module ftl_ram_sp #(
                     end else if ((ch >= 97) && (ch <= 102)) begin
                         digit = 4'(ch - 97 + 10);
                     end else begin
-                        `FTL_ASSERT_PROC_REQUIRED(check_hex_digit, 1'b0,
+                        `FTL_PROC_CHECK(check_hex_digit, 1'b0,
                             $sformatf("[FTL_RAM_SP_INIT_DIGIT] Invalid hexadecimal digit in %s",
                                       INIT_FILE))
                     end
                     extended_word = {word_value, digit};
-                    `FTL_ASSERT_PROC_REQUIRED(check_word_width,
+                    `FTL_PROC_CHECK(check_word_width,
                         !(|extended_word[DATA_WIDTH+3:DATA_WIDTH]),
                         $sformatf("[FTL_RAM_SP_INIT_WIDTH] Word exceeds DATA_WIDTH in %s",
                                   INIT_FILE))
@@ -146,13 +146,13 @@ module ftl_ram_sp #(
                 ch = $fgetc(fd);
             end
             if (in_word) begin
-                `FTL_ASSERT_PROC_REQUIRED(check_final_word_count, count < DEPTH,
+                `FTL_PROC_CHECK(check_final_word_count, count < DEPTH,
                     $sformatf("[FTL_RAM_SP_INIT_COUNT] Too many words in %s", INIT_FILE))
                 mem[count] = word_value;
                 count = count + 1;
             end
             $fclose(fd);
-            `FTL_ASSERT_PROC_REQUIRED(check_exact_word_count, count == DEPTH,
+            `FTL_PROC_CHECK(check_exact_word_count, count == DEPTH,
                 $sformatf("[FTL_RAM_SP_INIT_COUNT] Expected %0d words, got %0d", DEPTH, count))
         endtask
 
