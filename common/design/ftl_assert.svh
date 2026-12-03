@@ -10,6 +10,16 @@
         initial $fatal(1, "%s", ERR_MSG); \
     end
 
+// Required procedural legality check, including initialization file validation.
+// Never disabled by FTL_ASSERTION_DISABLE. The caller owns synthesis exclusion
+// when used in simulation-only code. Use FTL_PARAM_CHECK for static parameters.
+`define FTL_ASSERT_PROC_REQUIRED(NAME, COND, ERR_MSG) \
+    begin : NAME \
+        if ((COND) !== 1'b1) begin \
+            $fatal(1, "%s", ERR_MSG); \
+        end \
+    end
+
 // FTL_ASSERTION_DISABLE is a compile-time switch for tools or builds that
 // cannot accept the assertion syntax. It disables runtime assertions only.
 `ifdef FTL_ASSERTION_DISABLE
@@ -33,11 +43,7 @@
 // Use inside an existing process; the caller owns synthesis translate_off regions.
 // Do not use this runtime helper to replace static or initialization legality checks.
 `define FTL_ASSERT_PROC(NAME, COND, ERR_MSG) \
-    begin : NAME \
-        if ((COND) !== 1'b1) begin \
-            $fatal(1, "%s", ERR_MSG); \
-        end \
-    end
+    `FTL_ASSERT_PROC_REQUIRED(NAME, COND, ERR_MSG)
 
 // Settled combinational check. The caller must include the settling guard in COND
 // (for example, "sel !== 1'b1 || out === expected"). Immediate assertions are used
