@@ -193,6 +193,12 @@ The local Agent shall first review the changes and execute shell syntax/selectio
 
 P3.4 and P3.5 remain experiment-first work. In particular, do not replace the existing qualified static rejection mechanism or implement nonfatal EXPECT semantics before testing native tool behavior. P3.6 migration and P3.7 skill refinement follow those experiments and implementation. The existing DUT functional logic and public signatures remain unchanged.
 
+## 13. Follow-up RTL check refactoring
+
+The 2026-12-03 follow-up removes the Xilinx CONFIG_ERROR conditional string chain. Both RAM implementations use independent FTL_PARAM_CHECK calls and named validity predicates shared with the structural generate guard. Native checks are gated by public legality, so a public parameter error does not also produce an unrelated native capability error. Multiple independent public failures may still report different first diagnostics. The Generic parser now uses FTL_ASSERT_PROC_REQUIRED for mandatory file checks; unlike optional FTL_ASSERT_PROC, this helper remains active when FTL_ASSERTION_DISABLE is defined. The native macro mapping and public module declarations are unchanged.
+
+The preceding repository commit f456707277d56fe5a1ed000043792799cac3b3d6 reports VCS, Verilator and XSim verification, but no synthesis in that commit. The follow-up source changes have not been executed with EDA tools. Rerun formatting/lint and the P3 regression, particularly all static rejection cases, Generic initialization negatives with assertions both enabled and disabled, and Xilinx synthesis rejections. Confirm that disabled optional runtime assertions do not disable required file diagnostics, and that illegal configurations do not elaborate the native macro. Record actual results and compare resource mapping with P2 before closing P3.
+
 ## References
 
 - [P2 plan and qualification](ram-sp-xilinx-plan.md)
