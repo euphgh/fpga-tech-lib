@@ -1,5 +1,7 @@
 // Illegal active address or unknown control; independent terminating cases.
 
+`include "ftl_test.svh"
+
 module ftl_ram_sp_op_negative_tb #(
     parameter int unsigned TEST_CASE = 0
 );
@@ -55,6 +57,6 @@ module ftl_ram_sp_op_negative_tb #(
         $display("FTL_TEST_TRIGGER");
         @(posedge clk);
         #1ns;
-        $fatal(1, "FTL_TEST_UNEXPECTED_SUCCESS");
+        `FTL_TEST_ASSERT_TRUE(1'b0, "FTL_TEST_UNEXPECTED_SUCCESS")
     end
 endmodule

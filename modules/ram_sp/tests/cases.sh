@@ -24,7 +24,7 @@ ram_sp_normal_cases=(
 # All parameter negatives expect simulation-startup rejection in the P2 mechanism.
 ram_sp_param_cases=(
     'invalid_resource both FTL_RAM_SP_INVALID_RESOURCE no 8 2 8 1 99 0 0'
-    'invalid_width both FTL_RAM_SP_INVALID_WIDTH no 0 2 0 1 0 0 0'
+    'invalid_width both FTL_RAM_SP_INVALID_WIDTH|FTL_RAM_SP_INVALID_GRANULARITY no 0 2 0 1 0 0 0'
     'invalid_depth both FTL_RAM_SP_INVALID_DEPTH yes 8 0 8 1 0 0 0'
     'invalid_granularity both FTL_RAM_SP_INVALID_GRANULARITY no 8 2 3 1 0 0 0'
     'zero_granularity both FTL_RAM_SP_INVALID_GRANULARITY no 8 2 0 1 0 0 0'

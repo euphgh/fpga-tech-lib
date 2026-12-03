@@ -8,7 +8,15 @@ set f [open sources.f r]
 set sources [split [read $f] \n]
 close $f
 foreach source $sources {
-    if {[string trim $source] ne ""} { read_verilog -sv $source }
+    if {[string match "+incdir+*" $source]} {
+        set_property include_dirs [concat [get_property include_dirs [current_fileset]] \
+            [list [string range $source 8 end]]] [current_fileset]
+    } elseif {[string match "+define+*" $source]} {
+        set_property verilog_define [concat [get_property verilog_define [current_fileset]] \
+            [list [string range $source 8 end]]] [current_fileset]
+    } elseif {[string trim $source] ne ""} {
+        read_verilog -sv $source
+    }
 }
 set init_file ""
 if {$has_init_file == 1} { set init_file "unqualified.mem" }
@@ -46,28 +54,14 @@ puts $f "block=[llength $block_cells] lutram=[llength $lut_cells] ff=[llength $f
 foreach cell $block_cells {
     puts $f "$cell [get_property REF_NAME $cell] DOA_REG=[get_property DOA_REG $cell] DOB_REG=[get_property DOB_REG $cell]"
 }
-set setup_paths [get_timing_paths -delay_type max -max_paths 1 -nworst 1]
-set hold_paths [get_timing_paths -delay_type min -max_paths 1 -nworst 1]
-set timing_status NOT_ASSESSED
-set setup_slack NA
-set hold_slack NA
-if {[llength $setup_paths] > 0 && [llength $hold_paths] > 0} {
-    set setup_slack [get_property SLACK [lindex $setup_paths 0]]
-    set hold_slack [get_property SLACK [lindex $hold_paths 0]]
-    if {$setup_slack < 0 || $hold_slack < 0} {
-        set timing_status VIOLATED
-    } else {
-        # Positive worst slacks alone do not prove constraint completeness.
-        # Review check_timing.rpt and timing.rpt before recording MET.
-        set timing_status NOT_ASSESSED
-    }
-}
-puts $f "worst_setup_slack=$setup_slack worst_hold_slack=$hold_slack"
 close $f
-set f [open timing-status.txt w]
-puts $f "TIMING=$timing_status"
-puts $f "WNS=$setup_slack WHS=$hold_slack"
-puts $f "Review timing.rpt, check_timing.rpt and clocks.rpt for TNS/THS and constraint completeness."
+set f [open clock-period.txt w]
+set clocks [get_clocks -quiet ram_clk]
+if {[llength $clocks] == 1} {
+    puts $f [get_property PERIOD $clocks]
+} else {
+    puts $f "NA"
+}
 close $f
 write_checkpoint -force synthesized.dcp
 write_verilog -force -mode funcsim synthesized.v

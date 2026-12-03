@@ -1,6 +1,9 @@
 package:
   name: ftl
 
+export_include_dirs:
+  - common/design
+
 sources:
   - common/design/ftl_mem_pkg.sv
   - modules/ram_sp/design/generic/ftl_ram_sp.sv
@@ -11,21 +14,48 @@ sources:
       - modules/ram_sp/design/xilinx/ftl_ram_sp.sv
 
   - target: ftl_test_ram_sp
+    include_dirs:
+      - common/tests
     files:
       - modules/ram_sp/tests/normal/ftl_ram_sp_tb.sv
 
   - target: ftl_test_ram_sp_xprop
+    include_dirs:
+      - common/tests
     files:
       - modules/ram_sp/tests/xprop/ftl_ram_sp_xprop_tb.sv
 
   - target: ftl_test_ram_sp_param_negative
+    include_dirs:
+      - common/tests
     files:
       - modules/ram_sp/tests/negative/ftl_ram_sp_param_negative_tb.sv
 
   - target: ftl_test_ram_sp_op_negative
+    include_dirs:
+      - common/tests
     files:
       - modules/ram_sp/tests/negative/ftl_ram_sp_op_negative_tb.sv
 
   - target: ftl_synth_ram_sp
     files:
       - modules/ram_sp/tests/synthesis/xilinx/ftl_ram_sp_synth_top.sv
+
+  - target: ftl_test_utilities
+    include_dirs:
+      - common/tests
+    files:
+      - tests/integration/ftl_utility_tb.sv
+
+  - target: ftl_check_probe
+    files:
+      - tests/integration/ftl_check_probe.sv
+
+  - target: ftl_macro_probe
+    files:
+      - tests/integration/ftl_macro_probe.sv
+      - tests/integration/ftl_macro_probe_tb.sv
+
+  - target: ftl_severity_probe
+    files:
+      - tests/integration/ftl_severity_probe.sv

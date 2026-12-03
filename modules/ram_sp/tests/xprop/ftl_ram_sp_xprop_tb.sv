@@ -1,4 +1,5 @@
 // Four-state tests for Generic response slots and partially unwritten words.
+`include "ftl_test.svh"
 
 module ftl_ram_sp_xprop_tb #(
     parameter int unsigned READ_LATENCY = 1
@@ -54,17 +55,13 @@ module ftl_ram_sp_xprop_tb #(
         @(posedge clk);
         #1ns;
         observed_expected = (READ_LATENCY == 1) ? expected : previous;
-        if (rdata !== observed_expected) begin
-            $fatal(1, "X response mismatch: expected %h, got %h", observed_expected, rdata);
-        end
+        `FTL_TEST_ASSERT_EQ_4STATE(rdata, observed_expected, "X response mismatch")
         previous = expected;
     endtask
 
     initial begin : run_test
         #1ns;
-        if (rdata !== 16'hxxxx) begin
-            $fatal(1, "Startup response is not all X");
-        end
+        `FTL_TEST_ASSERT_EQ_4STATE(rdata, 16'hxxxx, "Startup response is not all X")
 
         step(0, 'x, 'x, 'x, 'x);
         step(1, 2'b00, 0, 'x, 'x);
@@ -80,7 +77,6 @@ module ftl_ram_sp_xprop_tb #(
         step(0, '0, 0, '0, 'x);
         step(0, '0, 0, '0, 'x);
 
-        $display("FTL_TEST_PASS xprop");
-        $finish;
+        `FTL_TEST_COMPLETE("xprop")
     end
 endmodule

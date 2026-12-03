@@ -13,7 +13,7 @@ mkdir -p build/format
 list=$(mktemp "$root/build/format/files.XXXXXX")
 tmp=$(mktemp "$root/build/format/output.XXXXXX")
 trap 'rm -f -- "$list" "$tmp"' EXIT
-find common modules -type f \( -name '*.sv' -o -name '*.svh' \) -print0 > "$list"
+find common modules tests -type f \( -name '*.sv' -o -name '*.svh' \) -print0 > "$list"
 
 while IFS= read -r -d '' file; do
     if [[ "$mode" == apply ]]; then

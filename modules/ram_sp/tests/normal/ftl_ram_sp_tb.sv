@@ -1,5 +1,6 @@
 // Shared contract-driven normal tests for single-port RAM.
 // Static DUT geometry and initialization are configurable at elaboration.
+`include "ftl_test.svh"
 
 module ftl_ram_sp_tb #(
     parameter int unsigned DATA_WIDTH = 32,
@@ -72,9 +73,7 @@ module ftl_ram_sp_tb #(
         expected_now = 'x;
         if (enable) begin
             if (mask == '0) begin
-                if (!known[address]) begin
-                    $fatal(1, "Normal test attempted an unwritten read");
-                end
+                `FTL_TEST_ASSERT_TRUE(known[address], "Normal test attempted an unwritten read")
                 expected_now = model[address];
                 valid_now = 1;
             end else begin
@@ -94,16 +93,12 @@ module ftl_ram_sp_tb #(
         #1ns;
         if (READ_LATENCY == 1) begin
             if (valid_now) begin
-                if (rdata !== expected_now) begin
-                    $fatal(1, "Latency-1 mismatch: expected %h, got %h", expected_now, rdata);
-                end
+                `FTL_TEST_ASSERT_EQ(rdata, expected_now, "Latency-1 mismatch")
                 checks++;
             end
         end else begin
             if (valid_q) begin
-                if (rdata !== expected_q) begin
-                    $fatal(1, "Latency-2 mismatch: expected %h, got %h", expected_q, rdata);
-                end
+                `FTL_TEST_ASSERT_EQ(rdata, expected_q, "Latency-2 mismatch")
                 checks++;
             end
         end
@@ -161,15 +156,10 @@ module ftl_ram_sp_tb #(
 
         // Flush a possible final pending response.
         step(0, '0, '0, '0);
-        if (checks == 0) begin
-            $fatal(1, "No valid read checks executed");
-        end
-        $display("FTL_TEST_PASS normal checks=%0d", checks);
-        $finish;
+        `FTL_TEST_ASSERT_TRUE(checks != 0, "No valid read checks executed")
+        $display("FTL_TEST_CHECKS normal checks=%0d", checks);
+        `FTL_TEST_COMPLETE("normal")
     end
 
-    initial begin : watchdog
-        #1ms;
-        $fatal(1, "FTL_TEST_TIMEOUT");
-    end
+    `FTL_TEST_WATCHDOG(watchdog, 1ms)
 endmodule

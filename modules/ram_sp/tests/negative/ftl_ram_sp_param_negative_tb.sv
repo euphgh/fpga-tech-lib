@@ -1,6 +1,8 @@
 // Direct parameter forwarding for isolated configuration rejection tests.
 // Case definitions own invalid values and expected diagnostics.
 
+`include "ftl_test.svh"
+
 module ftl_ram_sp_param_negative_tb #(
     parameter int unsigned DATA_WIDTH = 8,
     parameter int unsigned DEPTH = 2,
@@ -37,6 +39,6 @@ module ftl_ram_sp_param_negative_tb #(
 
     initial begin
         #1ns;
-        $fatal(1, "FTL_TEST_UNEXPECTED_SUCCESS");
+        `FTL_TEST_ASSERT_TRUE(1'b0, "FTL_TEST_UNEXPECTED_SUCCESS")
     end
 endmodule

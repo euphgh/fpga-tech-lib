@@ -4,6 +4,7 @@
 // INIT_FILE is explicitly unsupported until portable file ingestion is qualified.
 
 // Usage and backend limitations: modules/ram_sp/README.md.
+`include "ftl_assert.svh"
 
 module ftl_ram_sp #(
     // Bits per stored word.
@@ -71,12 +72,15 @@ module ftl_ram_sp #(
          (WRITE_GRANULARITY != 9)) ?
             "[FTL_RAM_SP_XILINX_LANE] XPM requires word, 8-bit or 9-bit lanes" : "";
 
+    `FTL_PARAM_CHECK(check_configuration, CONFIG_ERROR == "", CONFIG_ERROR)
+
     if (CONFIG_ERROR != "") begin : gen_invalid
-        initial begin : reject_configuration
-            $fatal(1, "%s", CONFIG_ERROR);
-        end
         assign rdata = 'x;
     end else begin : gen_memory
+        logic address_in_range;
+
+        assign address_in_range = ({1'b0, addr} < (ADDR_WIDTH + 1)'(DEPTH));
+
         // READ_FIRST is required for distributed SPRAM in Vivado 2024.2.
         // Constant regcea advances a pending latency-2 response even on idle/write.
         // Both modes may initialize to zero: INIT_NONE promises no initial value.
@@ -117,20 +121,12 @@ module ftl_ram_sp #(
             .dbiterra()
         );
 
-        // synthesis translate_off
-        always @(posedge clk) begin
-            if ($isunknown(en)) begin
-                $fatal(1, "[FTL_RAM_SP_UNKNOWN_CONTROL] en is unknown");
-            end
-            if (en === 1'b1) begin
-                if ($isunknown(we) || $isunknown(addr)) begin
-                    $fatal(1, "[FTL_RAM_SP_UNKNOWN_CONTROL] Active we or addr is unknown");
-                end
-                if ({1'b0, addr} >= (ADDR_WIDTH + 1)'(DEPTH)) begin
-                    $fatal(1, "[FTL_RAM_SP_INVALID_ADDR] Active address is out of range");
-                end
-            end
-        end
-        // synthesis translate_on
+        // Runtime caller-contract checks; excluded from synthesis and stateless.
+        `FTL_ASSERT(check_unknown_enable, clk, 1'b0, !$isunknown(en),
+                    "[FTL_RAM_SP_UNKNOWN_CONTROL] en is unknown")
+        `FTL_ASSERT(check_unknown_control, clk, !en, !($isunknown(we) || $isunknown(addr)),
+                    "[FTL_RAM_SP_UNKNOWN_CONTROL] Active we or addr is unknown")
+        `FTL_ASSERT(check_active_address, clk, !en, $isunknown(addr) || address_in_range,
+                    "[FTL_RAM_SP_INVALID_ADDR] Active address is out of range")
     end
 endmodule
