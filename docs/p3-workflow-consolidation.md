@@ -69,7 +69,8 @@ Candidate interfaces:
 | --- | --- |
 | FTL_PARAM_CHECK(NAME, COND, ERR_MSG) | Static parameter/configuration rejection |
 | FTL_ASSERT_FF(NAME, CLK, ENABLE, COND, ERR_MSG) | Simple clocked check when enabled |
-| FTL_ASSERT_PROC(NAME, COND, ERR_MSG) | Immediate procedural check |
+| FTL_PROC_CHECK(NAME, COND, ERR_MSG) | Mandatory procedural legality check; never disabled |
+| FTL_ASSERT_PROC(NAME, COND, ERR_MSG) | Optional immediate procedural assertion |
 | FTL_ASSERT(NAME, CLK, DISABLE_COND, PROP, ERR_MSG) | Concurrent property with explicit disable condition |
 | FTL_ASSERT_COMB(NAME, COND, ERR_MSG) | Settled combinational check, candidate deferred immediate assertion |
 
@@ -195,7 +196,7 @@ P3.4 and P3.5 remain experiment-first work. In particular, do not replace the ex
 
 ## 13. Follow-up RTL check refactoring
 
-The 2026-12-03 follow-up removes the Xilinx CONFIG_ERROR conditional string chain. Both RAM implementations use independent FTL_PARAM_CHECK calls and named validity predicates shared with the structural generate guard. Native checks are gated by public legality, so a public parameter error does not also produce an unrelated native capability error. Multiple independent public failures may still report different first diagnostics. The Generic parser now uses FTL_ASSERT_PROC_REQUIRED for mandatory file checks; unlike optional FTL_ASSERT_PROC, this helper remains active when FTL_ASSERTION_DISABLE is defined. The native macro mapping and public module declarations are unchanged.
+The 2026-12-03 follow-up removes the Xilinx CONFIG_ERROR conditional string chain. Both RAM implementations use independent FTL_PARAM_CHECK calls and named validity predicates shared with the structural generate guard. Native checks are gated by public legality, so a public parameter error does not also produce an unrelated native capability error. Multiple independent public failures may still report different first diagnostics. The Generic parser now uses FTL_PROC_CHECK for mandatory file checks; unlike optional FTL_ASSERT_PROC, this helper remains active when FTL_ASSERTION_DISABLE is defined. CHECK macros are mandatory; ASSERT macros may be disabled. No compatibility alias is needed for the interim name. The native macro mapping and public module declarations are unchanged.
 
 The preceding repository commit f456707277d56fe5a1ed000043792799cac3b3d6 reports VCS, Verilator and XSim verification, but no synthesis in that commit. The follow-up source changes have not been executed with EDA tools. Rerun formatting/lint and the P3 regression, particularly all static rejection cases, Generic initialization negatives with assertions both enabled and disabled, and Xilinx synthesis rejections. Confirm that disabled optional runtime assertions do not disable required file diagnostics, and that illegal configurations do not elaborate the native macro. Record actual results and compare resource mapping with P2 before closing P3.
 
