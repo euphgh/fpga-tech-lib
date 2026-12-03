@@ -1,4 +1,5 @@
-// Portable fatal checks. Conditions/messages and diagnostic IDs belong to callers.
+// CHECK macros are mandatory; ASSERT macros may be disabled.
+// Conditions/messages and diagnostic IDs belong to callers.
 // Static checks remain active in synthesis. Runtime checks add no hardware.
 `ifndef FTL_ASSERT_SVH
 `define FTL_ASSERT_SVH
@@ -13,7 +14,7 @@
 // Required procedural legality check, including initialization file validation.
 // Never disabled by FTL_ASSERTION_DISABLE. The caller owns synthesis exclusion
 // when used in simulation-only code. Use FTL_PARAM_CHECK for static parameters.
-`define FTL_ASSERT_PROC_REQUIRED(NAME, COND, ERR_MSG) \
+`define FTL_PROC_CHECK(NAME, COND, ERR_MSG) \
     begin : NAME \
         if ((COND) !== 1'b1) begin \
             $fatal(1, "%s", ERR_MSG); \
@@ -21,7 +22,8 @@
     end
 
 // FTL_ASSERTION_DISABLE is a compile-time switch for tools or builds that
-// cannot accept the assertion syntax. It disables runtime assertions only.
+// cannot accept the assertion syntax. It disables ASSERT macros only;
+// CHECK macros remain active.
 `ifdef FTL_ASSERTION_DISABLE
 `define FTL_ASSERT(NAME, CLK, DISABLE, PROP, ERR_MSG) \
     /* assertions disabled by FTL_ASSERTION_DISABLE */
@@ -43,7 +45,7 @@
 // Use inside an existing process; the caller owns synthesis translate_off regions.
 // Do not use this runtime helper to replace static or initialization legality checks.
 `define FTL_ASSERT_PROC(NAME, COND, ERR_MSG) \
-    `FTL_ASSERT_PROC_REQUIRED(NAME, COND, ERR_MSG)
+    `FTL_PROC_CHECK(NAME, COND, ERR_MSG)
 
 // Settled combinational check. The caller must include the settling guard in COND
 // (for example, "sel !== 1'b1 || out === expected"). Immediate assertions are used
