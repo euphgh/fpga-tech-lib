@@ -135,6 +135,10 @@ Use named parameter and explicit named port connections; no positional mappings,
 
 Validate every static public parameter and supported parameter combination. Reject invalid values and unsupported backend configurations early. A simulation initial/$fatal check is not proof of synthesis rejection; the supported build/qualification flow must reliably detect invalid instantiated configurations. Do not silently round, substitute or emulate unsupported requirements. Select reliable checks for each primitive and tool during implementation, following verification.md; no general-purpose static validation framework is required.
 
+Use the shared checks in common/design/ftl_assert.svh rather than repeating raw fatal checks in ordinary primitive code. Express independent static constraints with separate FTL_PARAM_CHECK instances, each with a stable diagnostic ID. Where invalid configurations must prevent elaboration of arrays or native IP, define named validity predicates and reuse them for the checks and the structural generate guard. Do not encode diagnostic selection in a long conditional string expression. Multiple independently invalid parameters need not report diagnostics in a deterministic order.
+
+Distinguish optional runtime assertions (FTL_ASSERT, FTL_ASSERT_PROC and FTL_ASSERT_COMB) from required legality checks. Required procedural checks such as strict initialization file validation use FTL_ASSERT_PROC_REQUIRED and must remain active under FTL_ASSERTION_DISABLE; static checks use FTL_PARAM_CHECK. The caller owns synthesis exclusion for simulation-only procedural checks. Preserve diagnostic IDs and rejection behavior during refactoring.
+
 ## 5. Platform boundaries (S14–S16)
 
 | Code category | Boundary |
