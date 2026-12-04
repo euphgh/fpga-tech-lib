@@ -125,7 +125,7 @@ make synth MODULE=ram_sp BACKEND=xilinx PART=xcku040-ffva1156-2-e
 
 Use a single BACKEND selection (default generic), explicit MODULE for module-specific goals, SIM (default vcs where appropriate), CASE for a selected case or applicable default case set, and a specified or preconfigured PART for synthesis. Do not silently switch simulators or ignore missing tools. X-specific tests require a suitable four-state simulator. The current Makefile and module-owned case inventories are authoritative for invocation and supported cases. Keep Make includes and scripts simple; split only when useful.
 
-Place generated sources lists, simulator work directories, executables, waveforms, logs, reports and checkpoints under build/, ignored by Git. Isolate independent runs by module/backend/tool/category/case and configuration as needed to avoid overwrites and allow reproduction. Preserve qualification evidence according to verification.md; ignored artifacts do not remove the obligation to retain or record evidence. Clean targets must not remove handwritten sources or unrelated files.
+Place generated sources lists, simulator work directories, executables, waveforms, logs, reports and checkpoints under build/, ignored by Git. Isolate independent runs by module/backend/tool/category/case and configuration as needed to avoid overwrites and allow reproduction. Preserve qualification evidence according to [verification.md](../verification.md); ignored artifacts do not remove the obligation to retain or record evidence. Clean targets must not remove handwritten sources or unrelated files.
 
 ### 5.1 Source integration and backend checks
 
@@ -185,15 +185,15 @@ Keep documentation, skills, code and enforcement consistent as changes are made.
 
 The following existing requirements are retained during P3.7.1 to avoid a gap in normative coverage. They will be migrated to the RTL coding guideline, verification coding guideline, architecture and verification methodology as those documents are revised. This appendix is temporary, not a second permanent standard.
 
-#### 4. RTL coding rules (S08, S12–S13)
+### A.1 RTL coding rules (S08, S12–S13)
 
-#### 4.1 Types and interfaces
+#### Types and interfaces
 
 Use four-state logic for runtime hardware signals and explicitly sized four-state state enums. Do not inadvertently collapse X into two-state runtime signals. Explicit net types (e.g. wire) are permitted when required by net semantics or native connections. Use int unsigned for static numeric parameters and bit for static Boolean parameters; these are elaboration configuration, not runtime hardware state. Explicitly declare configuration enum base types.
 
 Use ANSI ports, explicit types and widths, packed vectors and ordinary module ports. Public interfaces shall not require vendor types, attributes, complex type parameters or SystemVerilog interface ports. Internal unpacked arrays are appropriate for memory models. Use typed parameter declarations and localparam for derived values; derive widths with $clog2/$bits and guard invalid configurations against malformed ranges or division by zero.
 
-#### 4.2 Processes and expressions
+#### Processes and expressions
 
 - Default to always_ff for sequential state and always_comb for combinational logic; use nonblocking assignments for sequential state and blocking assignments for combinational logic.
 - Plain edge-triggered always is permitted for documented memory inference/modeling patterns (notably dual-port RAM with multiple writing processes). Do not force always_ff where its single-writer restrictions are incompatible with the model.
@@ -206,17 +206,17 @@ Use ANSI ports, explicit types and widths, packed vectors and ordinary module po
 - Use ==/!= for ordinary RTL equality; four-state checks (===, !==, $isunknown) are permitted in verification and diagnostic model code.
 - No delay, force/release, fork/join or other simulation-only constructs in synthesizable paths. Behavioral models may use simulation constructs only when required by their specification, not to invent hardware timing.
 
-#### 4.3 Instantiation and parameters
+#### Instantiation and parameters
 
 Use named parameter and explicit named port connections; no positional mappings, .* or defparam. List unused outputs explicitly with (). Simple enable/mask expressions at native primitive ports are acceptable; use named intermediate signals for nontrivial transforms or width/sign conversions. Name all generate blocks consistently. Access other modules only through explicit interfaces.
 
-Validate every static public parameter and supported parameter combination. Reject invalid values and unsupported backend configurations early. A simulation initial/$fatal check is not proof of synthesis rejection; the supported build/qualification flow must reliably detect invalid instantiated configurations. Do not silently round, substitute or emulate unsupported requirements. Select reliable checks for each primitive and tool during implementation, following verification.md; no general-purpose static validation framework is required.
+Validate every static public parameter and supported parameter combination. Reject invalid values and unsupported backend configurations early. A simulation initial/$fatal check is not proof of synthesis rejection; the supported build/qualification flow must reliably detect invalid instantiated configurations. Do not silently round, substitute or emulate unsupported requirements. Select reliable checks for each primitive and tool during implementation, following [verification.md](../verification.md); no general-purpose static validation framework is required.
 
 Use the shared checks in common/design/ftl_assert.svh rather than repeating raw fatal checks in ordinary primitive code. Express independent static constraints with separate FTL_PARAM_CHECK instances, each with a stable diagnostic ID. Where invalid configurations must prevent elaboration of arrays or native IP, define named validity predicates and reuse them for the checks and the structural generate guard. Do not encode diagnostic selection in a long conditional string expression. Multiple independently invalid parameters need not report diagnostics in a deterministic order.
 
 By naming convention, FTL_*_CHECK macros are mandatory and FTL_ASSERT* macros may be disabled by FTL_ASSERTION_DISABLE. Distinguish optional runtime assertions (FTL_ASSERT, FTL_ASSERT_PROC and FTL_ASSERT_COMB) from required legality checks. Required procedural checks such as strict initialization file validation use FTL_PROC_CHECK and must remain active under FTL_ASSERTION_DISABLE; static checks use FTL_PARAM_CHECK. The caller owns synthesis exclusion for simulation-only procedural checks. Preserve diagnostic IDs and rejection behavior during refactoring.
 
-### 5. Platform boundaries (S14–S16)
+### A.2 Platform boundaries (S14–S16)
 
 | Code category | Boundary |
 | --- | --- |
@@ -231,7 +231,7 @@ Vendor implementations preserve all public signatures and defined behavior. Nati
 
 Do not expose public TECH_* or FTL_* attribute abstraction macros in the initial scope. A backend owns its own native attributes and constraints. Revisit public attribute abstraction only for a demonstrated frontend requirement.
 
-### 6. Verification organization (S17; Q07.5 resolved)
+### A.3 Verification organization (S17; Q07.5 resolved)
 
 The normative methodology, tool matrix, test categories, parameter cases, diagnostics, synthesis checks and acceptance criteria are defined in [verification.md](../verification.md).
 
@@ -239,7 +239,7 @@ Every public primitive owns its test plan and reusable contract-driven SystemVer
 
 Generic normal tests require VCS and Verilator; Xilinx normal tests require VCS and Vivado Simulator. Apply four-state X checks and negative tests according to documented tool capabilities. Vendor hardware implementations and deployment-intended inherited implementations require synthesis, actual resource inspection and post-synthesis timing review. Formal and coverage metrics are deferred.
 
-The build and artifact policy is defined below. Concrete case-list formats, diagnostic naming details and execution scripts evolve with the reference implementation.
+The build and artifact policy is defined in sections 5–7. Concrete case-list formats, diagnostic naming details and execution scripts evolve with the reference implementation.
 
 
 ## Appendix B. Historical decision traceability
