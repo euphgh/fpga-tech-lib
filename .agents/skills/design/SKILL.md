@@ -21,7 +21,7 @@ Identify required constraints, attributes, vendor dependencies, helper logic and
 
 ## 3. Implement and integrate
 
-- Follow docs/development.md for file placement, naming and HDL conventions. Keep the public declaration consistent with the specification and other implementations; compare manually.
+- Follow docs/development/development.md for file placement, naming and HDL conventions. Keep the public declaration consistent with the specification and other implementations; compare manually.
 - Implement parameter checks and applicable runtime diagnostics. Preserve specified X behavior without requiring physical hardware to reproduce unspecified values.
 - Update shared definitions and the root Bender.yml only as required by the task. Use the agreed native override mechanism for platform replacements. Keep test sources separate from consumer design sources.
 - Inspect resolved sources when changing backend selection; verify the intended replacement and inherited sources. Do not implement deferred automated checkers as part of an ordinary primitive task.
