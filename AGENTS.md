@@ -7,7 +7,7 @@ FTL (FPGA Technology Library) is an FPGA-first SystemVerilog library of technolo
 Read [README.md](README.md) for project scope and current status. Read the relevant sections of:
 
 - [Architecture](docs/architecture.md): design philosophy, primitive scope and backend selection.
-- [Development conventions](docs/development.md): source organization, coding rules and development tools.
+- [Development conventions](docs/development/development.md): source organization, coding rules and development tools.
 - [Verification and qualification](docs/verification.md): test methodology and acceptance requirements.
 - The applicable primitive specification under docs/ (currently [memory.md](docs/memory.md) for RAM and ROM).
 
