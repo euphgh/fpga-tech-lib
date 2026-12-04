@@ -7,7 +7,7 @@ description: Verify FTL primitives against approved contracts using self-checkin
 
 ## 1. Establish the verification scope
 
-Read the root AGENTS.md, README.md, docs/verification.md, docs/development.md and the applicable primitive specification. Consult architecture.md for backend and physical requirements.
+Read the root AGENTS.md, README.md, docs/verification.md, docs/development/development.md and the applicable primitive specification. Consult architecture.md for backend and physical requirements.
 
 Identify the primitive, selected implementations, device/tool scope and claimed support level. Inspect existing tests and build infrastructure. Derive expected behavior from the approved contract before using RTL to understand implementation details. Do not treat the DUT or Generic model as the sole oracle.
 
