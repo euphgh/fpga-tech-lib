@@ -9,7 +9,7 @@ P1 and P2 established a complete reference primitive: Generic and Xilinx impleme
 
 The architecture and lightweight verification methodology are retained. P3 consolidates the proven workflow before adding further primitives. The main shortcomings are hard-to-maintain negative parameter selection, missing module-level user documentation, duplicated RTL/test checks, module-specific logic in common runners, duplicated simulation/synthesis case definitions and ambiguous result/toolchain semantics.
 
-Read [AGENTS.md](../AGENTS.md), the relevant skills, [architecture](architecture.md), [development](development.md), [verification](verification.md) and [memory specification](memory.md). Those documents govern existing contracts. This specification defines P3 work and acceptance; candidate APIs and file layouts below are not frozen until tested. Do not change public primitive behavior or expand the Xilinx support envelope merely to facilitate refactoring.
+Read [AGENTS.md](../AGENTS.md), the relevant skills, [architecture](architecture.md), [development](development/development.md), [verification](verification.md) and [memory specification](memory.md). Those documents govern existing contracts. This specification defines P3 work and acceptance; candidate APIs and file layouts below are not frozen until tested. Do not change public primitive behavior or expand the Xilinx support envelope merely to facilitate refactoring.
 
 ## 2. Work packages
 
@@ -150,7 +150,7 @@ Run the complete P2 baseline again after semantic/structural changes: Generic VC
 
 ## 9. Documentation and skills (P3.7)
 
-After implementation and experiments, update development.md and verification.md (and architecture.md only where clarification is needed) with the established module documentation requirement, common check/test mechanisms, native severity/result rules, case ownership and actual Make workflow. Update root README and module test plan with actual outcomes and limitations. Preserve P2 as a historical baseline; record P3 results and unresolved risks in this document or a clearly linked qualification record.
+After implementation and experiments, update development/development.md and verification.md (and architecture.md only where clarification is needed) with the established module documentation requirement, common check/test mechanisms, native severity/result rules, case ownership and actual Make workflow. Update root README and module test plan with actual outcomes and limitations. Preserve P2 as a historical baseline; record P3 results and unresolved risks in this document or a clearly linked qualification record.
 
 Refine design and verification SKILL.md with proven commands, utility usage, static-vs-runtime checks, tool-specific diagnostic behavior, case organization, resource and timing evidence, and known failure modes. Keep AGENTS.md concise; do not duplicate technical contracts in skills. Update it only if navigation or workflow selection changes.
 
@@ -204,7 +204,7 @@ The preceding repository commit f456707277d56fe5a1ed000043792799cac3b3d6 reports
 
 - [P2 plan and qualification](ram-sp-xilinx-plan.md)
 - [Memory specification](memory.md)
-- [Development conventions](development.md)
+- [Development conventions](development/development.md)
 - [Verification methodology](verification.md)
 - [GoogleTest assertions](https://google.github.io/googletest/reference/assertions.html)
 - [pytest assertions](https://docs.pytest.org/en/stable/how-to/assert.html)
