@@ -1,10 +1,10 @@
 # FTL Verification and Qualification
 
-Status: agreed verification methodology (Q07.5); development workflow policy is defined in [development.md](development.md). Implementation remains pending.
+Status: agreed verification methodology (Q07.5); development workflow policy is defined in [development/development.md](development/development.md). Implementation remains pending.
 
 ## 1. Purpose and scope
 
-Verification establishes functional correctness, enforcement of public contracts, and suitability of implementations for actual FPGA resources. The [architecture](architecture.md), [development conventions](development.md) and applicable primitive specification define the requirements; neither the Generic model nor a vendor model is the sole oracle.
+Verification establishes functional correctness, enforcement of public contracts, and suitability of implementations for actual FPGA resources. The [architecture](architecture.md), [development conventions](development/development.md) and applicable primitive specification define the requirements; neither the Generic model nor a vendor model is the sole oracle.
 
 Use lightweight, self-checking SystemVerilog module-level testbenches. Directed tests are required; randomized stimulus, reference models, scoreboards and assertions are used where appropriate to the primitive. Do not introduce UVM, Cocotb or a library-wide verification framework. Formal verification, code coverage, functional coverage and assertion coverage metrics are deferred. This does not remove the requirement to exercise each specified behavior and important contract check.
 
@@ -131,7 +131,7 @@ Illustrative Generic RAM cases (not a validated matrix):
 
 Each case records its name, parameter values, applicable backend/tool, expected outcome and, for rejection, expected stage and diagnostic. Excluding a combination from execution is distinct from expecting it to fail. Never silently drop a declared negative case.
 
-FTL owns its test configurations and expected results, not a general-purpose parameter sweep engine. A small explicit case list and simple execution scripts suffice initially. Future matrix expansion, include/exclude rules, constraints, parallel scheduling, result aggregation and reproduction may be provided by an independent tool/repository. Do not build that tool inside FTL or make it an initial dependency. Use the GNU Make and shell-first workflow in development.md; concrete case formats and execution entry points will be established during implementation.
+FTL owns its test configurations and expected results, not a general-purpose parameter sweep engine. A small explicit case list and simple execution scripts suffice initially. Future matrix expansion, include/exclude rules, constraints, parallel scheduling, result aggregation and reproduction may be provided by an independent tool/repository. Do not build that tool inside FTL or make it an initial dependency. Use the GNU Make and shell-first workflow in development/development.md; concrete case formats and execution entry points will be established during implementation.
 
 ## 6. FPGA synthesis and physical qualification
 
@@ -170,7 +170,7 @@ Before claiming functional or hardware support, maintain the applicable primitiv
 - Vendor and deployment-intended inherited implementations meet the synthesis, resource and post-synthesis timing review requirements above.
 - Deployment claims are supported by the additional physical implementation checks.
 
-The agreed build workflow, local tool-version records, artifact policy, deferred CI and Agent workflow are defined in development.md. Concrete result formats, diagnostic naming and execution scripts will be refined with actual implementations. This specification does not claim any tests, synthesis or hardware qualification have already run.
+The agreed build workflow, local tool-version records, artifact policy, deferred CI and Agent workflow are defined in development/development.md. Concrete result formats, diagnostic naming and execution scripts will be refined with actual implementations. This specification does not claim any tests, synthesis or hardware qualification have already run.
 
 ## 8. Decision traceability
 
