@@ -146,7 +146,7 @@ Formatting subsequently passed with system-installed Verible
 v0.0-4302-gc6b29d62 and `.verible-format`. The configuration retains four-space
 indentation and a 100-column target; narrowly scoped native format-control comments
 preserve separate time declarations and task formal arguments as documented in
-[development conventions](docs/development.md#72-static-analysis-and-formatting).
+[development conventions](docs/development/development.md#6-static-analysis-and-formatting).
 Repeated formatting changed no files. Token comparisons for all six SV files
 matched after excluding added format-control comments, and both lint targets
 passed again. Simulation was not repeated for these whitespace/comment-only changes.
@@ -222,7 +222,7 @@ warning review, risk resolutions and remaining work.
 | Document | Contents |
 | --- | --- |
 | [Architecture](docs/architecture.md) | Design philosophy, scope, backend selection and architectural decisions |
-| [Development conventions](docs/development.md) | Repository layout, naming, RTL coding, tools and development workflow |
+| [Development conventions](docs/development/development.md) | Repository layout, common coding style, naming, tools and development workflow |
 | [Verification and qualification](docs/verification.md) | Simulation tools, test organization, negative tests and hardware acceptance |
 | [Memory specification](docs/memory.md) | Public RAM/ROM interfaces, timing, initialization, resource selection and collision contracts |
 | [P2 Xilinx development plan](docs/ram-sp-xilinx-plan.md) | Single-port RAM vendor implementation, integration, verification, qualification and risk register |
