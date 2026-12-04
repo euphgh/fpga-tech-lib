@@ -11,7 +11,7 @@ Implement and qualify the first Xilinx backend for `ftl_ram_sp` while preserving
 
 The Generic reference implementation has passed the initial 51 applicable simulation runs (VCS: 28; Verilator: 23), Slang design/normal-test lint and formatting checks, as recorded in the [project README](../README.md#local-validation-results-2026-11-30) and [test plan](../modules/ram_sp/tests/README.md). The recorded matrix is sufficient to start P2; it is not exhaustive qualification. Raw local evidence under build/ is not committed and must be retained separately.
 
-Read [AGENTS.md](../AGENTS.md), the [design skill](../.agents/skills/design/SKILL.md), [verification skill](../.agents/skills/verification/SKILL.md), [architecture](architecture.md), [development conventions](development.md) and [verification methodology](verification.md) before executing the plan.
+Read [AGENTS.md](../AGENTS.md), the [design skill](../.agents/skills/design/SKILL.md), [verification skill](../.agents/skills/verification/SKILL.md), [architecture](architecture.md), [development conventions](development/development.md) and [verification methodology](verification.md) before executing the plan.
 
 P2 includes the native RAM wrapper, Bender integration, shared functional tests, Xilinx simulation flows, synthesis qualification and documented support limits. Full place-and-route and board qualification are separate unless explicitly requested. Q06 primitive contracts, other memory primitives, CI, automatic interface comparison, dependency isolation tools and general parameter sweep infrastructure are out of scope.
 
