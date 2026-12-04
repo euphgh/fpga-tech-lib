@@ -124,7 +124,7 @@ Backend documentation shall record selected/inherited implementations and their 
 
 ### 3.2 Bender native source overrides (Q05)
 
-Use the current Bender release with native `override_files: true` support. Compatibility with older versions lacking this feature is not a requirement. Engineers install Bender locally and record the actual tested version in validation evidence; see [development.md](development.md).
+Use the current Bender release with native `override_files: true` support. Compatibility with older versions lacking this feature is not a requirement. Engineers install Bender locally and record the actual tested version in validation evidence; see [development/development.md](development/development.md).
 
 The unconditional source set contains shared packages and all Generic primitive RTL. Each vendor target adds an override source group containing only that platform's implemented replacements. Use Bender's native same-basename replacement mechanism rather than duplicate full source lists, growing per-cell exclusion expressions, generated wrappers, or a custom backend resolver.
 
@@ -172,7 +172,7 @@ Initial architecture needs only one Generic baseline and direct platform overrid
 
 ### 3.4 Source naming and override isolation
 
-One RTL module per source file is a mandatory convention for this library. The filename stem shall match the module name. A platform replacement uses the exact same basename and public module name as its Generic counterpart; helper modules and packages use separate, uniquely named files. Public and private design units shall use the ftl_ namespace defined in [development.md](development.md).
+One RTL module per source file is a mandatory convention for this library. The filename stem shall match the module name. A platform replacement uses the exact same basename and public module name as its Generic counterpart; helper modules and packages use separate, uniquely named files. Public and private design units shall use the ftl_ namespace defined in [development/development.md](development/development.md).
 
 Bender overrides match file basenames rather than HDL module identity. One-module-per-file and consistent names make replacement predictable, but do not alone prevent collisions with other packages in the dependency graph. Therefore:
 
@@ -182,11 +182,11 @@ Bender overrides match file basenames rather than HDL module identity. One-modul
 - Validate actual same-package replacement when establishing the initial Bender manifest. Use the resolved sources in compilation and simulation.
 - Keep potential cross-dependency basename collisions visible as an integration risk. Known conflicts must be resolved; naming conventions reduce but do not eliminate the risk.
 
-Automatic interface comparison, backend source-list validation, basename collision detection, dependency isolation checks and dedicated integration fixtures are deferred low-priority work. Initial enforcement is through documented usage constraints, manual engineering checks and normal builds/tests. No custom resolution engine or mandatory automated target checker is required. See [development.md](development.md) for the workflow and priorities.
+Automatic interface comparison, backend source-list validation, basename collision detection, dependency isolation checks and dedicated integration fixtures are deferred low-priority work. Initial enforcement is through documented usage constraints, manual engineering checks and normal builds/tests. No custom resolution engine or mandatory automated target checker is required. See [development/development.md](development/development.md) for the workflow and priorities.
 
 ### 3.5 Repository layout
 
-The agreed organization is primitive-centric: each primitive has a directory under modules/ containing design/<backend>/, tests/ and optional constraints/<backend>/. Shared design and verification infrastructure is centralized under common/; cross-primitive integration tests reside under tests/integration/. Maintain one root Bender.yml. See [development conventions](development.md) for the normative directory tree, naming and RTL rules.
+The agreed organization is primitive-centric: each primitive has a directory under modules/ containing design/<backend>/, tests/ and optional constraints/<backend>/. Shared design and verification infrastructure is centralized under common/; cross-primitive integration tests reside under tests/integration/. Maintain one root Bender.yml. See [development conventions](development/development.md) for the normative directory tree, naming and RTL rules.
 
 ## 4. Primitive implementation contract
 
@@ -238,7 +238,7 @@ For FPGA deployment, additionally check elaboration and synthesis, intended reso
 | D15 | Memory provides no WRITE_MODE guarantee; only valid read responses are defined. Generic supports diagnostic X exposure. |
 | D16 | Memory RESOURCE is AUTO/BLOCK/DISTRIBUTED; explicit resource categories are requirements, with no silent fallback. |
 | D17 | One RTL module per file, matching module/file names across overrides and library-specific names; inspect intended source selection manually, with automated dependency isolation deferred. |
-| D18 | Project identity FTL; repository and Bender package ftl; ftl_ namespace. Primitive-centric layout and development conventions S01–S18 are defined in development.md. |
+| D18 | Project identity FTL; repository and Bender package ftl; ftl_ namespace. Primitive-centric layout and development conventions S01–S18 are defined in development/development.md. |
 
 ## 6. Open questions and development risks
 
@@ -252,14 +252,14 @@ The architecture and Q07 development policies are agreed; the remaining primitiv
 
 | ID | Resolution |
 | --- | --- |
-| Q01 | Memory interface architecture and parameter/behavior contracts agreed; see [memory specification](memory.md). Naming is aligned with development.md; implementation and qualification remain pending. |
+| Q01 | Memory interface architecture and parameter/behavior contracts agreed; see [memory specification](memory.md). Naming is aligned with development/development.md; implementation and qualification remain pending. |
 | Q02 | Synchronous-read public interfaces only; no independent LUTRAM or DPDISTRAM interface. Compliant internal LUTRAM implementations permitted. |
 | Q03 | Public resource enum AUTO/BLOCK/DISTRIBUTED, explicit requirements and no silent fallback; see memory specification. |
 | Q04 | Complete Generic baseline with static partial platform inheritance; no dynamic fallback. Document qualification per instantiated primitive/configuration. |
 | Q05 | Current Bender native override_files, Generic default, mutually exclusive namespaced targets, one module per file and library-specific basenames. No custom resolver. Initial native override validation is required; automated isolation/source resolution checks are deferred. |
-| Q07.1–Q07.4, Q07.7 | Primitive-centric organization, naming, HDL coding rules, platform boundaries and FTL project identity agreed (S01–S18); see [development conventions](development.md). See Q07.5 and Q07.6 below for verification and workflow. |
+| Q07.1–Q07.4, Q07.7 | Primitive-centric organization, naming, HDL coding rules, platform boundaries and FTL project identity agreed (S01–S18); see [development conventions](development/development.md). See Q07.5 and Q07.6 below for verification and workflow. |
 | Q07.5 | Lightweight self-checking SystemVerilog tests, dual-tool simulation, separate X/negative tests, explicit parameter cases, and mandatory hardware synthesis qualification; see [verification specification](verification.md). |
-| Q07.6 | GNU Make and Bender, shell-first scripting, Slang lint, Verible formatting, manual interface/backend checks, local tool version records, deferred CI, unrestricted Git/review style, and incremental Agent skills; see [development workflow](development.md#7-development-workflow). |
+| Q07.6 | GNU Make and Bender, shell-first scripting, Slang lint, Verible formatting, manual interface/backend checks, local tool version records, deferred CI, unrestricted Git/review style, and incremental Agent skills; see [development workflow](development/development.md#5-build-system-and-scripting). |
 
 ### Development risks
 
