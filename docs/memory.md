@@ -10,7 +10,7 @@ The initial library provides three RAM and two ROM primitives. Native asynchrono
 
 ## 2. Common parameters
 
-The interface names follow the agreed [FTL development conventions](development.md). Parameters are static.
+The interface names follow the agreed [FTL development conventions](development/development.md). Parameters are static.
 
 | Parameter | Type | Default | Contract |
 | --- | --- | --- | --- |
@@ -276,7 +276,7 @@ Follow [verification.md](verification.md) for the shared methodology, dual-simul
 | M16–M18 | AUTO/BLOCK/DISTRIBUTED; explicit requirements; no silent fallback. |
 | M19–M20 | Native resource composition permitted; feature emulation generally excluded. |
 
-Q01–Q03 architectural decisions are closed. Before implementation/qualification, apply the agreed development workflow in [development.md](development.md) and establish exact backend capability matrices, portable file path handling, diagnostic implementation, resource report checks and tests. No RTL implementation, compilation or hardware qualification is implied by this specification.
+Q01–Q03 architectural decisions are closed. Before implementation/qualification, apply the agreed development workflow in [development/development.md](development/development.md) and establish exact backend capability matrices, portable file path handling, diagnostic implementation, resource report checks and tests. No RTL implementation, compilation or hardware qualification is implied by this specification.
 
 ## 10. References
 
